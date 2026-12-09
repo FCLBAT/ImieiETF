@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Modello del manifest MSIX per il Microsoft Store.
+  Lo compila distribuzione/msix/crea_msix.ps1: i segnaposto {{...}} prendono i
+  valori di Partner Center (Product management > Product identity).
+
+  Il pacchetto chiede una sola capacita' riservata, "runFullTrust", normale per
+  un programma desktop impacchettato (in Partner Center: Submission options >
+  Restricted capabilities, basta una riga di motivazione). NON chiede
+  "unvirtualizedResources", che Microsoft riserva ad altri usi: il programma
+  riconosce da solo di essere un'app dello Store (funzione di Windows
+  GetCurrentPackageFullName) e in quel caso tiene dati e impostazioni separati da
+  quelli della versione classica (installatore o portatile).
+
+  Dalla 1.13.0 il programma si chiama ImieiETF: Application Id e nome
+  dell'eseguibile sono "ImieiETF". L'Id fa parte dell'identificativo con cui
+  Windows riconosce l'app (icone fissate a Start, barra delle applicazioni):
+  dopo la prima pubblicazione nello Store non va piu' cambiato. La cartella dei
+  dati dentro il pacchetto (LocalCache/ETFPortfolioAnalyzer) porta invece il
+  nome tecnico del programma, che non cambia.
+
+  Versione minima: Windows 10 1809 (build 17763), la stessa richiesta da Qt 6.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="{{IDENTITY_NAME}}"
+    Publisher="{{PUBLISHER}}"
+    Version="{{VERSIONE}}"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>{{DISPLAY_NAME}}</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Look-through analysis of UCITS ETF portfolios</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="it-IT" />
+    <Resource Language="en-US" />
+    <Resource Language="fr-FR" />
+    <Resource Language="de-DE" />
+    <Resource Language="es-ES" />
+  </Resources>
+
+  <Applications>
+    <Application Id="ImieiETF"
+                 Executable="ImieiETF.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="{{DISPLAY_NAME}}"
+        Description="Look-through analysis of UCITS ETF portfolios"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

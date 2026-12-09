@@ -1,0 +1,31 @@
+# Versioni esatte collaudate con ImieiETF (file nato con la 1.5.0; Windows 11, Python 3.12.10).
+# xlrd 2.0.1 aggiunto nella 1.5.0 (file XLS di HSBC e dei broker).
+# Usato come vincolo:  python -m pip install -r requirements.txt -c requirements-versioni.txt
+# Si aggiorna solo dopo aver rifatto tutti i test con le versioni nuove.
+altgraph==0.17.5
+certifi==2026.7.22
+cffi==2.1.1
+charset-normalizer==3.5.1
+colorama==0.4.6
+cryptography==50.0.1
+et_xmlfile==2.0.0
+idna==3.19
+iniconfig==2.3.0
+openpyxl==3.1.5
+packaging==26.3
+pdfminer.six==20260107
+pefile==2024.8.26
+pillow==13.0.0
+pluggy==1.6.0
+pycparser==3.0
+Pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.7
+PySide6_Essentials==6.11.2
+pytest==9.1.1
+pywin32-ctypes==0.2.3
+reportlab==5.0.1
+requests==2.34.2
+shiboken6==6.11.2
+urllib3==2.7.0
+xlrd==2.0.1

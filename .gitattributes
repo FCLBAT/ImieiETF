@@ -1,0 +1,9 @@
+# Nessuna conversione dei fine riga: ogni file arriva su GitHub, e da lì sui computer
+# che compilano il programma, identico byte per byte a quello di questa cartella
+# (i file .bat e l'installatore vogliono i fine riga di Windows, e i controlli
+# sull'integrità dei file confrontano i byte).
+# "-text" dice a git di non toccare i fine riga, né quando registra né quando estrae
+# i file, qualunque sia l'impostazione core.autocrlf del computer.
+# GitHub Desktop non sostituisce questo file: ne scrive uno suo, con "* text=auto",
+# soltanto se nella cartella non c'è.
+* -text

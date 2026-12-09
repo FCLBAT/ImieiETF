@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath - configurazione "programmi" (slug: programmi)
+
+  Da copiare in SignPath: nel progetto, sezione "Artifact Configurations",
+  pulsante "Add" e poi, nel menu a tendina, la voce "Custom" (configurazione
+  scritta in XML); nome e slug "programmi". Si incolla tutto il file, senza
+  modifiche. La usa il flusso .github/workflows/rilascio.yml (firma 1 di 2).
+
+  L'artifact di GitHub è uno zip con:
+    portatile/ImieiETF.exe   versione portatile a file unico
+    cartella/ImieiETF.exe    programma della versione a cartella
+                              (quella che l'installatore copia nel PC)
+
+  SignPath Foundation controlla che i dati di versione dell'eseguibile
+  (build.spec: ProductName e ProductVersion) corrispondano a quelli qui sotto.
+  Dalla 1.13.0 il programma si chiama ImieiETF: se in SignPath c'era già una
+  versione precedente di questa configurazione, va sostituita con questa.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="portatile/ImieiETF.exe"
+             product-name="ImieiETF" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="cartella/ImieiETF.exe"
+             product-name="ImieiETF" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

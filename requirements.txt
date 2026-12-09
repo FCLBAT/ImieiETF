@@ -1,0 +1,55 @@
+# ImieiETF - dipendenze
+# Python 3.10 o superiore (testato su 3.11)
+#
+# L'elenco e' volutamente minimo: sono incluse solo le librerie realmente
+# importate dal codice. Ogni dipendenza in piu' e' peso nell'EXE e rischio
+# di rotture in fase di build.
+
+# --- Interfaccia grafica ---
+PySide6-Essentials>=6.5,<7  # GUI (QtCore, QtGui, QtWidgets, QtSvg, QtTest). Dalla 1.3.2
+                          # senza i moduli "Addons" (3D, web, multimedia...), mai
+                          # usati: l'ambiente di sviluppo pesa centinaia di MB in meno.
+                          # I grafici sono disegnati con QPainter.
+
+# --- Rete ---
+requests>=2.31            # client HTTP; retry/backoff/rate-limit sono in
+                          # app/networking/http.py
+certifi>=2023.7           # bundle certificati CA: indispensabile perche' le
+                          # richieste HTTPS funzionino anche dentro l'EXE
+
+# --- Dati ---
+openpyxl>=3.1             # lettura XLSX degli emittenti e scrittura dell'export
+xlrd>=2.0.1               # dalla 1.5.0: file XLS (formato Excel 97-2003) delle
+                          # posizioni HSBC e di alcuni broker. Python puro.
+reportlab>=4.0           # report PDF (tabelle, grafici vettoriali, segnalibri).
+                          # Python puro; usa i font di Windows (Arial) se presenti.
+pdfminer.six>=20221105    # lettura dei documenti PDF degli emittenti (report
+                          # mensili). Python puro: si impacchetta senza binari.
+                          # Serve la versione con le COORDINATE del testo: nel
+                          # testo "piatto" l'etichetta e il valore in fondo alla
+                          # barra del grafico perdono l'abbinamento.
+
+# --- Test (solo sviluppo) ---
+pytest>=7.4               # i test si lanciano con pytest ("python -m unittest" ne esegue solo una parte)
+
+# --- Build Windows (solo sviluppo) ---
+pyinstaller>=6.0
+
+# --- Kit di distribuzione (solo sviluppo) ---
+pillow>=10                # loghi del pacchetto MSIX (distribuzione/msix/crea_loghi.py)
+                          # e relativo test; lo installa gia' ReportLab, qui e'
+                          # dichiarato perche' lo usiamo direttamente
+
+# VERSIONI ESATTE
+#  requirements-versioni.txt elenca le versioni con cui la 1.3.2 e' stata
+#  collaudata; build.bat ed ESEGUI_TUTTO.bat lo usano come vincolo (-c), cosi'
+#  un ambiente ricreato da zero e' identico a quello provato.
+#
+# NOTE
+#  * sqlite3 e csv sono nella libreria standard: nessuna installazione.
+#  * pandas/numpy NON sono richiesti: le aggregazioni sono in Python puro,
+#    piu' leggere e senza problemi di impacchettamento.
+#  * BeautifulSoup/lxml NON sono richiesti: nessuna fonte verificata necessita
+#    di parsing HTML complesso.
+#  * Playwright/Selenium NON sono richiesti: tutte le fonti verificate sono
+#    raggiungibili con semplici richieste HTTP.

@@ -1,0 +1,83 @@
+{
+  "name": "Portafoglio dimostrativo (ETF molto diffusi, importi di esempio)",
+  "currency": "EUR",
+  "positions": [
+    {
+      "isin": "IE00B4L5Y983",
+      "amount": 20000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00BK5BQT80",
+      "amount": 15000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00B6YX5C33",
+      "amount": 10000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE000BI8OT95",
+      "amount": 10000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00BJ0KDQ92",
+      "amount": 10000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00BKM4GZ66",
+      "amount": 10000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00BD4TXV59",
+      "amount": 5000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00B4WXJJ64",
+      "amount": 5000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "LU0274208692",
+      "amount": 5000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "IE00BZ56SW52",
+      "amount": 5000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    },
+    {
+      "isin": "LU0290355717",
+      "amount": 5000.0,
+      "label": null,
+      "provider_hint": null,
+      "manual_file": null
+    }
+  ]
+}

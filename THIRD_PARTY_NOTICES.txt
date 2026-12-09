@@ -1,0 +1,38 @@
+ImieiETF - third-party notices / avvisi sui componenti di terzi
+
+ImieiETF is free and open-source software under the MIT License (file LICENSE), without any warranty.
+Source code: https://github.com/<utente>/ImieiETF
+The Windows programs we distribute (installer, portable EXE, Microsoft Store package) also contain the third-party components listed below. Each one remains under its own license. All the license texts travel with the program: you can read them in Help > About the program > Licences. The installed version also keeps them as files in its folder: LICENSE.txt, THIRD_PARTY_NOTICES.txt and the "licenze" folder.
+
+In italiano: ImieiETF è software libero a codice aperto con licenza MIT (file LICENSE), senza alcuna garanzia. I programmi distribuiti contengono anche i componenti di altri autori elencati qui sotto, ciascuno con la propria licenza. I testi di tutte le licenze si leggono nel programma: Aiuto > Informazioni sul programma > Licenze.
+
+1. Qt 6 and Qt for Python (PySide6, Shiboken6) - GNU LGPL version 3
+This program uses the Qt libraries (Qt Core, Qt GUI, Qt Widgets, Qt SVG and their plugins) and Qt for Python (PySide6-Essentials, shiboken6), version 6.11.2. Copyright (C) The Qt Company Ltd. and other contributors.
+They are used under the GNU Lesser General Public License, version 3 (licenze/LGPL-3.0.txt; the GNU GPL version 3 it refers to is licenze/GPL-3.0.txt). They are unmodified official builds, dynamically linked: in the installed program they are separate files (_internal\PySide6, _internal\shiboken6) that you may replace with your own compatible builds, and you may rebuild the whole program, portable EXE included, from its source code (build.spec).
+Source code of these exact versions:
+  https://download.qt.io/archive/qt/6.11/6.11.2/single/
+  https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.2-src/
+If these addresses stop working, open an issue on the project page and the source code will be provided.
+Qt contains third-party code under other free licenses: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+2. Other components
+Python 3.12 - PSF License Agreement (licenze/Python-LICENSE.txt) - Copyright (c) 2001-2023 Python Software Foundation; All Rights Reserved. Includes OpenSSL 3 (Apache-2.0), libffi (MIT), SQLite (public domain), bzip2, XZ Utils, Expat, zlib, libmpdec. Licenses of the software incorporated in Python: https://docs.python.org/3.12/license.html - Source: https://www.python.org/downloads/source/
+requests 2.34.2 - Apache-2.0 - Copyright 2019 Kenneth Reitz
+urllib3 2.7.0 - MIT - Copyright (c) 2008-2020 Andrey Petrov and contributors
+certifi 2026.7.22 - MPL-2.0 (Mozilla CA certificates) - source code form: https://github.com/certifi/python-certifi
+charset-normalizer 3.5.1 - MIT - Copyright (c) 2025 TAHRI Ahmed R.
+idna 3.19 - BSD-3-Clause - Copyright (c) 2013-2026, Kim Davies and contributors
+openpyxl 3.1.5, et_xmlfile 2.0.0 - MIT - Copyright (c) 2010 openpyxl (et_xmlfile also contains code under the Python license, see its license files)
+ReportLab 5.0.1 - BSD - Copyright (c) 2000-2024, ReportLab Inc. Of the fonts that come with ReportLab the program contains only the Bitstream Vera fonts (_internal\reportlab\fonts) - Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is a trademark of Bitstream, Inc. (bitstream-vera-license.txt)
+pdfminer.six 20260107 - MIT - Copyright (c) 2004-2016 Yusuke Shinyama
+cryptography 50.0.1 - Apache-2.0 OR BSD-3-Clause - Copyright (c) Individual contributors (includes OpenSSL, Apache-2.0)
+cffi 2.1.1 - MIT-0
+xlrd 2.0.1 - BSD-style licenses - Portions copyright (c) 2005-2009, Stephen John Machin, Lingfo Pty Ltd; Copyright (c) 2001 David Giffin.
+  This product includes software developed by David Giffin <david@giffin.org>.
+Pillow 13.0.0 - MIT-CMU - Copyright (c) 1997-2011 by Secret Labs AB, (c) 1995-2011 by Fredrik Lundh and contributors, (c) 2010 by Jeffrey 'Alex' Clark and contributors (its license file also covers the image libraries it includes)
+PyInstaller 6.22.3 (bootloader and run-time files that start the program) - GPL-2.0-or-later with a special exception that lets the bundled program use any license; its run-time hooks are under Apache-2.0 - Copyright (c) 2010-2023, PyInstaller Development Team; Copyright (c) 2005-2009, Giovanni Bajo
+pyinstaller-hooks-contrib 2026.7 (one run-time hook) - Apache-2.0 - Copyright (c) 2024, PyInstaller Development Team
+Microsoft Visual C++ runtime (vcruntime140*.dll, msvcp140*.dll) - Microsoft redistributable system libraries
+Inno Setup 6 (installer only) - Inno Setup License - Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn Laan
+World map outlines - Made with Natural Earth (public domain)
+The source code of every Python library is available at no charge at https://pypi.org/project/<name>/<version>/#files

@@ -1,0 +1,571 @@
+# ImieiETF - test, programmi, installatore, firma gratuita, bozza della release e
+# pacchetto per il Microsoft Store, sulle macchine gratuite di GitHub.
+#
+# QUANDO PARTE E CHE COSA FA
+#   * A mano (Actions > Rilascio > Run workflow, lasciando il ramo "main" nel menu):
+#     è una PROVA. Test, programmi e installatore, NON firmati, restano negli
+#     "Artifacts" della corsa; nessuna release. Non serve alcuna impostazione.
+#   * Con un tag di versione (per esempio v1.13.0, uguale ad APP_VERSION in
+#     app/config.py): gli stessi passi, più la BOZZA della release con i due file da
+#     scaricare, le note, LICENSE e THIRD_PARTY_NOTICES.txt. La bozza la pubblichi tu
+#     dopo averla controllata.
+#       - SignPath non configurato (variabile SIGNPATH_ORGANIZATION_ID vuota): i file
+#         della bozza NON sono firmati e le note lo dicono. È il caso delle prime
+#         versioni pubblicate.
+#       - SignPath configurato: programmi e installatore vengono firmati con SignPath
+#         Foundation, in due richieste da approvare a mano su app.signpath.io
+#         (2 ore di tempo per ciascuna).
+#   * A mano, scegliendo un TAG nel menu di "Run workflow": la corsa si comporta come
+#     quella partita dal tag (firma, se configurata, e bozza della release).
+#   * A mano, con la casella «Prova la firma»: firma con la policy di prova di SignPath
+#     (certificato di prova: file da NON distribuire), mai release e mai pacchetto MSIX.
+#   * Il pacchetto MSIX per il Microsoft Store si crea, a mano o con un tag, solo se
+#     esiste la variabile STORE_IDENTITY_NAME. È l'ultimo passo: se fallisce la corsa
+#     diventa rossa, ma i programmi e la bozza della release ci sono già e sono validi.
+#
+# SE RIFAI UNA CORSA
+#   * GitHub accetta più bozze con lo stesso tag e non avvisa: prima di rifare una corsa
+#     che aveva già creato la bozza, cancella la bozza vecchia (Releases > icona del
+#     cestino > Delete this release).
+#   * Con SignPath, "Re-run jobs" rifà tutto da capo: vanno approvate di nuovo entrambe
+#     le richieste, e SignPath accetta solo i primi 3 tentativi della stessa corsa.
+#
+# IMPOSTAZIONI LETTE DAL FLUSSO (Settings > Secrets and variables > Actions), tutte
+# facoltative: senza, il flusso prova e pubblica file non firmati.
+#   Secrets:    SIGNPATH_API_TOKEN
+#   Variables:  SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
+#               SIGNPATH_SIGNING_POLICY_SLUG (se manca: release-signing),
+#               SIGNPATH_TEST_POLICY_SLUG (se manca: test-signing),
+#               STORE_IDENTITY_NAME, STORE_PUBLISHER, STORE_PUBLISHER_DISPLAY_NAME,
+#               STORE_DISPLAY_NAME (se manca: ImieiETF)
+#
+# SignPath Foundation chiede che tutti i passi prima della firma girino su macchine
+# di GitHub (runs-on: windows-latest) e che ogni firma sia approvata a mano. Con
+# l'azione di firma v3 serve anche l'app GitHub di SignPath installata sul repository
+# (https://github.com/apps/signpath).
+
+name: Rilascio
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      firma_di_prova:
+        description: 'Prova la firma con la policy di prova di SignPath (test-signing). Nessuna release.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write     # bozza della release
+  actions: read       # SignPath legge gli artifact della corsa
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  # corsa a mano con la casella spuntata: firma di prova, mai release (anche se avviata da un tag)
+  PROVA_FIRMA: ${{ github.event_name == 'workflow_dispatch' && inputs.firma_di_prova == true }}
+  RILASCIO: ${{ github.ref_type == 'tag' && !(github.event_name == 'workflow_dispatch' && inputs.firma_di_prova == true) }}
+  FIRMA: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.firma_di_prova == true)) }}
+  POLICY_FIRMA: ${{ (github.event_name == 'workflow_dispatch' && inputs.firma_di_prova == true) && (vars.SIGNPATH_TEST_POLICY_SLUG || 'test-signing') || (vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing') }}
+
+jobs:
+  rilascio:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - name: Fine riga come sul PC (nessuna conversione)
+        shell: pwsh
+        run: |
+          # i file devono arrivare qui identici, byte per byte, a quelli collaudati sul PC
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+          if ($LASTEXITCODE -ne 0) { throw "Impostazione di git non riuscita" }
+
+      - name: Codice
+        uses: actions/checkout@v7
+
+      - name: Pagina sulla firma con il nome utente
+        if: github.ref_type == 'tag' || env.FIRMA == 'true'
+        shell: pwsh
+        run: |
+          # seconda difesa dopo PREPARA_REPOSITORY.bat: in una corsa con il tag o con la firma,
+          # CODE_SIGNING_POLICY.md deve nominare il profilo GitHub vero, non il segnaposto.
+          # La parola è scritta a pezzi: PREPARA_REPOSITORY.bat la sostituirebbe anche qui
+          $segnaposto = 'TUO' + '_UTENTE'
+          $pagina = Join-Path $PWD 'CODE_SIGNING_POLICY.md'
+          if (-not (Test-Path -LiteralPath $pagina -PathType Leaf)) {
+            throw "Manca il file CODE_SIGNING_POLICY.md: la cartella pubblicata non è stata preparata con PREPARA_REPOSITORY.bat."
+          }
+          if ([IO.File]::ReadAllText($pagina).Contains($segnaposto)) {
+            throw "CODE_SIGNING_POLICY.md contiene ancora ${segnaposto}: la cartella pubblicata non è stata preparata con PREPARA_REPOSITORY.bat. Rilancialo con --cambia-utente, invia la modifica e fai una corsa nuova."
+          }
+
+      - name: Firma di prova richiesta, ma SignPath non è configurato
+        if: env.PROVA_FIRMA == 'true' && env.FIRMA != 'true'
+        shell: pwsh
+        run: |
+          throw "Firma di prova richiesta, ma la variabile SIGNPATH_ORGANIZATION_ID è vuota (Settings > Secrets and variables > Actions > Variables)."
+
+      - name: Impostazioni di SignPath
+        if: env.FIRMA == 'true'
+        shell: pwsh
+        env:
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          # controllo PRIMA della build: un valore mancante fermerebbe la firma a corsa
+          # avanzata, e ogni tentativo fallito consuma uno dei 3 che SignPath accetta
+          if (-not $env:SIGNPATH_PROJECT_SLUG) {
+            throw "Variabile SIGNPATH_PROJECT_SLUG mancante: è lo slug del progetto, come lo leggi su app.signpath.io (Settings > Secrets and variables > Actions > Variables)."
+          }
+          if (-not $env:SIGNPATH_API_TOKEN) {
+            throw "Segreto SIGNPATH_API_TOKEN mancante: è il token del CI user di SignPath (Settings > Secrets and variables > Actions > Secrets)."
+          }
+          Write-Host "Firma con la policy di SignPath: $env:POLICY_FIRMA"
+
+      - name: Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Dipendenze (versioni collaudate)
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt -c requirements-versioni.txt
+          if ($LASTEXITCODE -ne 0) { throw "Dipendenze non installate" }
+
+      - name: Versione del programma
+        id: versione
+        shell: pwsh
+        run: |
+          $riga = Select-String -Path app/config.py -Pattern '^APP_VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"'
+          if (-not $riga) { throw "APP_VERSION non trovata in app/config.py" }
+          $v = $riga.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Il tag $env:GITHUB_REF_NAME non corrisponde alla versione v$v di app/config.py"
+          }
+          "versione=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Release già presenti per questo tag
+        if: env.RILASCIO == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          # una release già PUBBLICATA con questo tag farebbe fallire l'ultimo passo, dopo
+          # build e firme: meglio fermarsi subito. Una bozza invece non blocca nulla, ma
+          # GitHub ne creerebbe una seconda uguale: lo si segnala.
+          $stesse = @()
+          try {
+            $elenco = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100"
+            if ($LASTEXITCODE -ne 0) { throw "gh ha risposto con il codice $LASTEXITCODE" }
+            $stesse = @((($elenco -join "`n") | ConvertFrom-Json) | Where-Object { $_.tag_name -ceq $env:GITHUB_REF_NAME })
+          } catch {
+            Write-Host "::warning::Elenco delle release non letto ($($_.Exception.Message)): controllo saltato"
+          }
+          $global:LASTEXITCODE = 0
+          if (@($stesse | Where-Object { -not $_.draft }).Count -gt 0) {
+            throw "Per $env:GITHUB_REF_NAME esiste già una release pubblicata: non si sostituisce. Per pubblicare una correzione serve una versione con un numero nuovo."
+          }
+          if ($stesse.Count -gt 0) {
+            Write-Host "::warning::Per $env:GITHUB_REF_NAME esiste già una bozza di release: questa corsa ne crea un'altra. Prima di pubblicare cancella quella vecchia (Releases > icona del cestino > Delete this release)."
+          }
+
+      - name: Variabili del Microsoft Store
+        if: vars.STORE_IDENTITY_NAME != ''
+        shell: pwsh
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          # controllo PRIMA della build e delle firme: un valore mancante fermerebbe
+          # il passo del pacchetto MSIX a corsa quasi finita
+          $dove = "i tre valori sono in Partner Center, Product management > Product identity, e vanno in Settings > Secrets and variables > Actions > Variables"
+          foreach ($nome in 'STORE_PUBLISHER', 'STORE_PUBLISHER_DISPLAY_NAME') {
+            if (-not [Environment]::GetEnvironmentVariable($nome)) {
+              throw "Variabile del repository $nome mancante: $dove"
+            }
+          }
+          if ($env:STORE_IDENTITY_NAME -notmatch '^[-.A-Za-z0-9]{3,50}$') {
+            throw "STORE_IDENTITY_NAME deve essere il valore Package/Identity/Name (solo lettere, numeri, punto e trattino): $dove"
+          }
+          if ($env:STORE_PUBLISHER -notmatch '^CN=') {
+            throw "STORE_PUBLISHER deve essere il valore Package/Identity/Publisher, che comincia con CN=: $dove"
+          }
+
+      - name: Test automatici (senza rete)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          # cartella dei dati solo per i test: registro e dati veri della macchina non si toccano
+          ETFPA_DATA_DIR: ${{ runner.temp }}\etfpa-dati-test
+        shell: pwsh
+        timeout-minutes: 60       # sul PC durano pochi minuti: un test bloccato non deve tenere ferma la corsa
+        run: |
+          if (-not (Test-Path tests/fixtures)) {
+            # le copie dei documenti degli emittenti non stanno nel repository pubblico
+            # (.gitignore): i test che ne hanno bisogno si saltano da soli (tests/conftest.py)
+            Write-Host "::notice::tests/fixtures non presente: i test che usano i file degli emittenti vengono saltati, con il motivo scritto"
+          }
+          python -m pytest tests/unit -p no:cacheprovider
+          if ($LASTEXITCODE -ne 0) { throw "Test non superati" }
+
+      - name: Avvisi di licenza con l'indirizzo vero del codice
+        shell: pwsh
+        run: |
+          # LICENSE e THIRD_PARTY_NOTICES.txt viaggiano dentro i programmi e nella release
+          foreach ($f in 'LICENSE', 'THIRD_PARTY_NOTICES.txt') {
+            if (-not (Test-Path -LiteralPath $f -PathType Leaf)) {
+              throw "Manca il file $f, che deve accompagnare i programmi e la release"
+            }
+          }
+          # nel repository gli avvisi portano un segnaposto al posto dell'indirizzo del
+          # codice: qui l'indirizzo vero è noto, e i programmi devono contenere quello
+          $utf8 = New-Object Text.UTF8Encoding $false
+          $percorso = Join-Path $PWD 'THIRD_PARTY_NOTICES.txt'
+          $testo = [IO.File]::ReadAllText($percorso, $utf8)
+          $nuovo = $testo.Replace('github.com/<utente>/ImieiETF', "github.com/$env:GITHUB_REPOSITORY")
+          if ($nuovo.Contains('<utente>')) {
+            throw "THIRD_PARTY_NOTICES.txt: resta il segnaposto <utente>. Scrivi al suo posto l'indirizzo https://github.com/$env:GITHUB_REPOSITORY"
+          }
+          if ($nuovo -cne $testo) {
+            [IO.File]::WriteAllText($percorso, $nuovo, $utf8)
+            Write-Host "Indirizzo del codice scritto negli avvisi di licenza: https://github.com/$env:GITHUB_REPOSITORY"
+          }
+
+      - name: Note di rilascio
+        shell: pwsh
+        run: |
+          # si preparano qui, prima della build e delle firme: un errore nelle note non
+          # deve fermare la corsa all'ultimo passo
+          $v = "${{ steps.versione.outputs.versione }}"
+          $tag = "v$v"
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $tag = $env:GITHUB_REF_NAME }
+          $note = Get-Content distribuzione/NOTE_RILASCIO.md -Raw -Encoding utf8
+          $note = $note.Replace('{VERSIONE}', $v).Replace('{REPO}', $env:GITHUB_REPOSITORY).Replace('{TAG}', $tag)
+          # librerie LGPL/MPL: le note dicono dove trovare i sorgenti delle versioni
+          # davvero installate (quelle che finiscono negli eseguibili)
+          $qt = "$(python -c "from PySide6.QtCore import qVersion; print(qVersion())")".Trim()
+          $pyside = "$(python -c "import PySide6; print(PySide6.__version__)")".Trim()
+          $certifi = "$(python -c "import importlib.metadata as m; print(m.version('certifi'))")".Trim()
+          if (-not ($qt -and $pyside -and $certifi)) { throw "Versione di Qt, PySide6 o certifi non trovata" }
+          $qtSerie = ($qt -split '\.')[0..1] -join '.'
+          $note = $note.Replace('{QT_SERIE}', $qtSerie).Replace('{QT}', $qt).Replace('{PYSIDE}', $pyside).Replace('{CERTIFI}', $certifi)
+          if ($note -cmatch '\{[A-Z_]+\}') { throw "Segnaposto non sostituito nelle note di rilascio: $($Matches[0])" }
+          if ($env:FIRMA -eq 'true') {
+            $note += "`n`nFree code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).`n"
+          } else {
+            $note += "`n`n> Questi file NON sono firmati: Windows SmartScreen mostrerà un avviso al primo avvio.`n>`n> These files are NOT digitally signed: Windows SmartScreen will show a warning the first time you run them.`n"
+          }
+          Set-Content note_release.md $note -Encoding utf8
+          Write-Host "Note di rilascio pronte ($($note.Length) caratteri), Qt $qt, PySide6 $pyside, certifi $certifi"
+
+      - name: Eseguibile portatile e versione a cartella
+        shell: cmd
+        run: |
+          python -m PyInstaller --clean --noconfirm --log-level WARN build.spec || exit /b 1
+          set ETFPA_BUILD_CARTELLA=1
+          python -m PyInstaller --clean --noconfirm --log-level WARN --workpath build_cartella --distpath cartella build.spec || exit /b 1
+
+      - name: Prova degli eseguibili
+        shell: cmd
+        timeout-minutes: 20       # un programma che resta aperto non deve tenere ferma la corsa per ore
+        run: |
+          REM la riga di comando salva la lingua al primo avvio: in una cartella di prova, non nel
+          REM registro della macchina, cosi' la prova dell'installatore trova davvero un utente nuovo
+          set "ETFPA_DATA_DIR=%RUNNER_TEMP%\etfpa-dati-prova-cli"
+          dist\ImieiETF.exe --cli --providers || exit /b 1
+          set "ETFPA_DATA_DIR="
+          dist\ImieiETF.exe --selftest-gui || exit /b 1
+          cartella\ImieiETF\ImieiETF.exe --selftest-gui || exit /b 1
+
+      # ---------------------------------------------------- firma 1 di 2: i programmi
+      - name: Programmi da firmare
+        if: env.FIRMA == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force da_firmare/portatile, da_firmare/cartella | Out-Null
+          Copy-Item dist/ImieiETF.exe da_firmare/portatile/
+          Copy-Item cartella/ImieiETF/ImieiETF.exe da_firmare/cartella/
+
+      - name: Carica i programmi da firmare
+        if: env.FIRMA == 'true'
+        id: carica-programmi
+        uses: actions/upload-artifact@v7
+        with:
+          name: programmi-da-firmare
+          path: da_firmare/
+          if-no-files-found: error
+
+      - name: Firma dei programmi (SignPath Foundation, da approvare)
+        if: env.FIRMA == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: '${{ vars.SIGNPATH_PROJECT_SLUG }}'
+          signing-policy-slug: '${{ env.POLICY_FIRMA }}'
+          artifact-configuration-slug: 'programmi'
+          github-artifact-id: '${{ steps.carica-programmi.outputs.artifact-id }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: 'firmati'
+          parameters: |
+            version: "${{ steps.versione.outputs.versione }}"
+
+      - name: Programmi firmati al loro posto
+        if: env.FIRMA == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item firmati/portatile/ImieiETF.exe dist/ -Force
+          Copy-Item firmati/cartella/ImieiETF.exe cartella/ImieiETF/ -Force
+          foreach ($f in 'dist/ImieiETF.exe', 'cartella/ImieiETF/ImieiETF.exe') {
+            $firma = Get-AuthenticodeSignature $f
+            # release: firma valida e attendibile. Prova: basta che la firma ci sia
+            # (il certificato di prova non è attendibile sulle macchine di GitHub: stato UnknownError)
+            if ($env:PROVA_FIRMA -eq 'true') {
+              $ok = $null -ne $firma.SignerCertificate -and $firma.Status -notin 'NotSigned', 'HashMismatch'
+            } else {
+              $ok = $firma.Status -eq 'Valid'
+            }
+            if (-not $ok) { throw "Firma non valida su ${f}: $($firma.Status)" }
+          }
+
+      # ---------------------------------------------------------- installatore
+      - name: Installatore (Inno Setup)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.versione.outputs.versione }}"
+          # Inno Setup è già sulle macchine di GitHub: oggi la 6, in «Inno Setup 6».
+          # Si cerca prima la 6 (quella con cui lo script è collaudato), poi la 7,
+          # poi quello che c'è nel PATH; solo se manca del tutto si usa Chocolatey.
+          function Find-Iscc {
+            $cartelle = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6",
+              "$env:ProgramFiles\Inno Setup 6",
+              "$env:ProgramFiles\Inno Setup 7",
+              "${env:ProgramFiles(x86)}\Inno Setup 7"
+            )
+            foreach ($c in $cartelle) {
+              $f = Join-Path $c "ISCC.exe"
+              if (Test-Path -LiteralPath $f) { return $f }
+            }
+            $cmd = Get-Command iscc.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { return $cmd.Source }
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            Write-Host "Inno Setup non è su questa macchina: lo installo con Chocolatey"
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup non installato (Chocolatey: codice $LASTEXITCODE)" }
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw "ISCC.exe (Inno Setup) non trovato su questa macchina" }
+          Write-Host "Inno Setup: $iscc"
+          if ($iscc -notlike "*\Inno Setup 6\*") {
+            Write-Host "::warning::Installatore creato con un Inno Setup diverso dalla versione 6 ($iscc): provalo su un PC prima di pubblicare la release"
+          }
+          & $iscc /Q "/DAppVer=$v" "/DSorgente=$PWD\cartella\ImieiETF" "/DUscita=$PWD\dist" installer\ImieiETF.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup non riuscito" }
+          if (-not (Test-Path "dist\ImieiETF_Setup_$v.exe")) { throw "Installatore non creato" }
+
+      - name: Dati di versione dell'installatore (senza gli spazi di Inno Setup)
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          # Inno Setup riempie di spazi nome e versione (60 e 50 caratteri) e SignPath li
+          # confronta alla lettera: si accorciano qui, sempre, anche nella corsa di prova
+          $v = "${{ steps.versione.outputs.versione }}"
+          python tools/taglia_versione_installatore.py "dist\ImieiETF_Setup_$v.exe" --nome "ImieiETF" --versione $v
+          if ($LASTEXITCODE -ne 0) { throw "Dati di versione dell'installatore non corretti" }
+          # controprova con Windows: deve leggere gli stessi valori, senza spazi in coda
+          $dati = (Get-Item "dist\ImieiETF_Setup_$v.exe").VersionInfo
+          if ($dati.ProductName -cne 'ImieiETF' -or $dati.ProductVersion -cne $v) {
+            throw "Dati di versione inattesi: [$($dati.ProductName)] [$($dati.ProductVersion)]"
+          }
+
+      - name: Prova dell'installatore (installa, avvia, disinstalla)
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          # l'installatore ritoccato al passo precedente deve installare davvero: lo si
+          # prova qui, in una cartella temporanea, prima di qualunque firma o release
+          $v = "${{ steps.versione.outputs.versione }}"
+          $setup = (Resolve-Path "dist\ImieiETF_Setup_$v.exe").Path
+          $dove = Join-Path $env:RUNNER_TEMP 'prova_installazione'
+          $registro = Join-Path $env:RUNNER_TEMP 'prova_installazione.log'
+          # si prova l'installazione di un utente NUOVO: sulla macchina non ci sono impostazioni
+          # del programma (i passi precedenti le tengono in cartelle di prova), quindi
+          # l'installatore deve scrivere la lingua scelta qui e che è già stata chiesta.
+          # La chiave del registro porta il nome tecnico, che non cambia (APP_NAME)
+          if (Test-Path 'HKCU:\Software\ETFPortfolioAnalyzer') {
+            throw "Impostazioni del programma già presenti sulla macchina: la prova non sarebbe quella di un utente nuovo"
+          }
+          # dalla 1.13.0 l'installatore toglie l'eseguibile e le icone con il nome di prima
+          # (vedi [InstallDelete]): file finti, messi dove li avrebbe lasciati una versione
+          # precedente, devono sparire con l'installazione
+          $menu = [Environment]::GetFolderPath('Programs')
+          if (-not $menu) { throw "Cartella dei programmi del menu Start non trovata" }
+          $vecchi = @((Join-Path $dove 'ETFPortfolioAnalyzer.exe'),
+                      (Join-Path $menu 'ETF Portfolio Analyzer.lnk'),
+                      (Join-Path $menu 'ETF Portfolio Analyzer - Guide.lnk'))
+          $scrivania = [Environment]::GetFolderPath('DesktopDirectory')
+          if ($scrivania) { $vecchi += Join-Path $scrivania 'ETF Portfolio Analyzer.lnk' }
+          foreach ($f in $vecchi) {
+            New-Item -ItemType Directory -Force (Split-Path -Parent $f) | Out-Null
+            Set-Content -LiteralPath $f -Value 'file finto' -Encoding ascii
+          }
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', '/LANG=en', "/DIR=`"$dove`"", "/LOG=`"$registro`""
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dove\ImieiETF.exe")) {
+            if (Test-Path $registro) { Get-Content $registro -Tail 40 }
+            throw "Installazione di prova non riuscita (codice $($p.ExitCode))"
+          }
+          Write-Host "Installato in $dove"
+          $rimasti = @($vecchi | Where-Object { Test-Path -LiteralPath $_ })
+          if ($rimasti.Count -gt 0) {
+            throw "L'installatore non ha tolto i file con il nome di prima: $($rimasti -join '; ')"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $menu 'ImieiETF.lnk'))) {
+            throw "Icona ImieiETF.lnk non creata nel menu Start ($menu)"
+          }
+          # utente nuovo: la lingua dell'installatore (/LANG=en) diventa quella del programma
+          $interfaccia = Get-ItemProperty -LiteralPath 'HKCU:\Software\ETFPortfolioAnalyzer\ETFPortfolioAnalyzer\interfaccia' -ErrorAction SilentlyContinue
+          if ($null -eq $interfaccia -or $interfaccia.lingua -ne 'en' -or $interfaccia.lingua_chiesta -ne 'true') {
+            throw "L'installatore non ha scritto lingua=en e lingua_chiesta=true per un utente nuovo"
+          }
+          $esito = Join-Path $env:RUNNER_TEMP 'prova_installazione_autodiagnosi.txt'
+          cmd /c "`"$dove\ImieiETF.exe`" --selftest-gui > `"$esito`" 2>&1"
+          $codice = $LASTEXITCODE
+          if (Test-Path $esito) { Get-Content $esito }
+          if ($codice -ne 0) { throw "Il programma installato non parte (codice $codice)" }
+          # e il programma installato non richiede la lingua all'apertura (riga dell'autodiagnosi;
+          # il testo cercato è tutto ASCII: si trova in qualunque codifica dell'uscita)
+          if (-not (Select-String -LiteralPath $esito -SimpleMatch "lingua da chiedere all'apertura: no" -Quiet)) {
+            throw "Dopo l'installazione di un utente nuovo il programma chiederebbe ancora la lingua"
+          }
+          $p = Start-Process "$dove\unins000.exe" -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if ($p.ExitCode -ne 0) { throw "Disinstallazione di prova non riuscita (codice $($p.ExitCode))" }
+          # la disinstallazione finisce il lavoro con una copia di sé: le si lascia un minuto
+          $scadenza = (Get-Date).AddSeconds(60)
+          while ((Test-Path "$dove\ImieiETF.exe") -and (Get-Date) -lt $scadenza) { Start-Sleep -Seconds 2 }
+          if (Test-Path "$dove\ImieiETF.exe") { throw "Disinstallazione di prova non riuscita: il programma è ancora in $dove" }
+          Write-Host "Installazione, avvio e disinstallazione riusciti"
+
+      # --------------------------------------------------- firma 2 di 2: installatore
+      - name: Installatore da firmare
+        if: env.FIRMA == 'true'
+        shell: pwsh
+        run: |
+          # nome fisso: la configurazione SignPath "installatore" cerca questo file
+          New-Item -ItemType Directory -Force da_firmare_2 | Out-Null
+          Copy-Item "dist\ImieiETF_Setup_${{ steps.versione.outputs.versione }}.exe" da_firmare_2\ImieiETF_Setup.exe
+
+      - name: Carica l'installatore da firmare
+        if: env.FIRMA == 'true'
+        id: carica-installatore
+        uses: actions/upload-artifact@v7
+        with:
+          name: installatore-da-firmare
+          path: da_firmare_2/
+          if-no-files-found: error
+
+      - name: Firma dell'installatore (SignPath Foundation, da approvare)
+        if: env.FIRMA == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: '${{ vars.SIGNPATH_PROJECT_SLUG }}'
+          signing-policy-slug: '${{ env.POLICY_FIRMA }}'
+          artifact-configuration-slug: 'installatore'
+          github-artifact-id: '${{ steps.carica-installatore.outputs.artifact-id }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: 'firmati_2'
+          parameters: |
+            version: "${{ steps.versione.outputs.versione }}"
+
+      - name: Installatore firmato al suo posto
+        if: env.FIRMA == 'true'
+        shell: pwsh
+        run: |
+          $setup = "dist\ImieiETF_Setup_${{ steps.versione.outputs.versione }}.exe"
+          Copy-Item firmati_2\ImieiETF_Setup.exe $setup -Force
+          $firma = Get-AuthenticodeSignature $setup
+          if ($env:PROVA_FIRMA -eq 'true') {
+            $ok = $null -ne $firma.SignerCertificate -and $firma.Status -notin 'NotSigned', 'HashMismatch'
+          } else {
+            $ok = $firma.Status -eq 'Valid'
+          }
+          if (-not $ok) { throw "Firma dell'installatore non valida: $($firma.Status)" }
+
+      # ------------------------------------------------------------ risultati
+      - name: Programmi della corsa
+        uses: actions/upload-artifact@v7
+        with:
+          name: ImieiETF-${{ steps.versione.outputs.versione }}${{ env.PROVA_FIRMA == 'true' && '-FIRMA-DI-PROVA' || '' }}
+          path: |
+            dist/ImieiETF.exe
+            dist/ImieiETF_Setup_*.exe
+          if-no-files-found: error
+
+      - name: Bozza della release su GitHub
+        if: env.RILASCIO == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $v = "${{ steps.versione.outputs.versione }}"
+          # le note sono quelle preparate dal passo «Note di rilascio»; LICENSE e
+          # THIRD_PARTY_NOTICES.txt accompagnano i programmi anche nella pagina di download
+          gh release create "$env:GITHUB_REF_NAME" --draft `
+            --title "ImieiETF $v" `
+            --notes-file note_release.md `
+            "dist/ImieiETF_Setup_$v.exe" `
+            "dist/ImieiETF.exe" `
+            "THIRD_PARTY_NOTICES.txt" `
+            "LICENSE"
+          if ($LASTEXITCODE -ne 0) { throw "Bozza della release non creata" }
+          $firmati = "NON firmati"
+          if ($env:FIRMA -eq 'true') { $firmati = "firmati" }
+          "Bozza della release **ImieiETF $v** creata, con i file $firmati. Controllala in *Releases* e pubblicala con **Publish release**." >> $env:GITHUB_STEP_SUMMARY
+
+      # ------------------------------------------------ pacchetto Microsoft Store
+      # Per ultimo: un errore qui non blocca né i programmi né la bozza della release.
+      - name: Pacchetto MSIX per il Microsoft Store
+        if: vars.STORE_IDENTITY_NAME != '' && env.PROVA_FIRMA != 'true'
+        shell: pwsh
+        env:
+          VERSIONE: ${{ steps.versione.outputs.versione }}
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+          STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'ImieiETF' }}
+        run: |
+          $opzioni = @{
+            Cartella             = 'cartella/ImieiETF'
+            Versione             = $env:VERSIONE
+            IdentityName         = $env:STORE_IDENTITY_NAME
+            Publisher            = $env:STORE_PUBLISHER
+            PublisherDisplayName = $env:STORE_PUBLISHER_DISPLAY_NAME
+            DisplayName          = $env:STORE_DISPLAY_NAME
+            Uscita               = 'msix'
+          }
+          try {
+            ./distribuzione/msix/crea_msix.ps1 @opzioni
+          } catch {
+            Write-Host "::error::Pacchetto MSIX non creato: $($_.Exception.Message)"
+            Write-Host "::notice::L'errore riguarda solo il pacchetto per il Microsoft Store: i programmi di questa corsa e l'eventuale bozza della release sono già pronti e validi. Corretto l'errore, il pacchetto si rifà con una corsa a mano dal ramo main (non con Re-run jobs)."
+            throw
+          }
+
+      - name: Carica il pacchetto MSIX (da inviare in Partner Center)
+        if: vars.STORE_IDENTITY_NAME != '' && env.PROVA_FIRMA != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: msix-per-partner-center
+          path: |
+            msix/*.msix
+            msix/StoreIcon300.png
+          if-no-files-found: error

@@ -1,0 +1,58 @@
+# Che cosa NON va nel repository pubblico.
+#
+# Questo file è l'unica fonte delle regole. Lo leggono:
+#   - git e GitHub Desktop;
+#   - tools/prepara_repository.py (PREPARA_REPOSITORY.bat), che copia nella cartella
+#     da pubblicare soltanto i file non esclusi qui;
+#   - tests/conftest.py: i test che hanno bisogno di un file escluso vengono saltati,
+#     con il motivo scritto, dove quel file non c'è.
+#
+# Ogni regola comincia nella prima colonna: una riga che inizia con uno spazio non
+# viene applicata da git (PREPARA_REPOSITORY.bat la rifiuta e lo dice).
+
+# --- File di lavoro di Python, dei test e della compilazione
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.spec.bak
+.pytest_cache/
+*.sqlite3
+*.log
+_log_*.txt
+
+# --- Cartelle di lavoro del flusso .github/workflows/rilascio.yml e di
+# distribuzione/msix/crea_msix.ps1 (solo nella radice: distribuzione/msix resta)
+/cartella/
+/build_cartella/
+/da_firmare/
+/da_firmare_2/
+/firmati/
+/firmati_2/
+/msix/
+/note_release.md
+
+# --- Copie di pagine e documenti degli emittenti usate dai test: sono documenti
+# degli emittenti, non del programma, e restano sul PC
+/tests/fixtures/
+
+# --- Documenti di lavoro e di consegna, rapporti delle verifiche, documenti degli
+# emittenti: restano sul PC. Sono pubblici soltanto i quattro documenti utili a chi
+# visita il progetto. (La regola è /docs/* e non /docs/ perché git non può
+# riammettere un file se è esclusa l'intera cartella che lo contiene.)
+/docs/*
+!/docs/COME_FUNZIONA.md
+!/docs/LIMITAZIONI.md
+!/docs/ROBOTS_REPORT.md
+!/docs/RISULTATI_TEST.md
+
+# --- Istruzioni per l'autore (account, firma, Microsoft Store): restano sul PC
+/distribuzione/FIRMA_E_STORE.md
+/distribuzione/condizioni_d_uso_emittenti.md
+/distribuzione/guida/
+/distribuzione/store/
+
+# --- Promemoria che tools/prepara_repository.py scrive nella cartella da pubblicare
+/.prepara_repository.json

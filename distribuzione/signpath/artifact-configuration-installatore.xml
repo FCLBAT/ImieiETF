@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath - configurazione "installatore" (slug: installatore)
+
+  Da copiare in SignPath: nel progetto, sezione "Artifact Configurations",
+  pulsante "Add" e poi, nel menu a tendina, la voce "Custom" (configurazione
+  scritta in XML); nome e slug "installatore". Si incolla tutto il file, senza
+  modifiche. La usa il flusso .github/workflows/rilascio.yml (firma 2 di 2).
+
+  L'artifact di GitHub è uno zip con il solo installatore di Inno Setup, con un
+  nome fisso (il flusso lo rinomina prima e dopo la firma):
+    ImieiETF_Setup.exe
+
+  I dati di versione vengono da installer/ImieiETF.iss
+  (VersionInfoProductName e VersionInfoProductVersion). Inno Setup li riempie di
+  spazi fino a 60 e 50 caratteri e SignPath li confronta alla lettera con i
+  valori qui sotto: il flusso li accorcia prima della firma con
+  tools/taglia_versione_installatore.py.
+
+  Il programma di disinstallazione che l'installatore crea nel PC non passa da
+  questa configurazione e resta senza firma.
+
+  Dalla 1.13.0 il programma si chiama ImieiETF: se in SignPath c'era già una
+  versione precedente di questa configurazione, va sostituita con questa.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="ImieiETF_Setup.exe"
+             product-name="ImieiETF" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
