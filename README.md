@@ -33,9 +33,12 @@ Until version 1.12.0 the program was called ETF Portfolio Analyzer; ETFPortfolio
 here, in place of this comment (and in the Italian section, at the same point). -->
 
 To update, install the new version over the old one (portable version: replace the file).
-Your portfolio, downloaded data and settings are kept. The program does not update itself:
-to be told when a new version is out, use **Watch > Custom > Releases** at the top of this
-page (a GitHub account is needed).
+Your portfolio, downloaded data and settings are kept. The program does not update itself,
+but from version 1.14.0 it tells you when a new version is out: at most once a day it asks
+GitHub for the number of the latest version and, if there is a newer one, shows a notice
+with a button that opens the download page. *Help > Check for updates…* checks straight
+away; the daily check can be switched off in *Settings*. You can also use
+**Watch > Custom > Releases** at the top of this page (a GitHub account is needed).
 
 **Languages.** The program and its built-in guide (key F1) are in English, Italian, French,
 German and Spanish. From version 1.12.0 you choose the language when you install the
@@ -58,6 +61,11 @@ older version the program asks once); you can change it later in *Settings*.
   changes before you make them.
 - Exports everything to Excel, CSV and a PDF report; imports your positions from a broker
   file.
+- Tells you when a new version is out, and helps you report a problem: *Help > Report a
+  problem…* opens a new public issue on GitHub with the project's form; the *Report a
+  problem* link next to a warning about an issuer's source that does not work opens one
+  already filled in with the version, the issuer, the ISIN and the text of the warning
+  (never amounts). You check it and send it yourself, with a free GitHub account.
 
 ## What it does not do
 
@@ -84,7 +92,13 @@ technical name (`ETFPortfolioAnalyzer/<version>`), never amounts or the composit
 portfolio (to find the issuer of an ETF, J.P. Morgan and Invesco may also receive the ISIN
 of an ETF that is not theirs: see the privacy policy). As with any internet connection,
 those sites see your IP address. The program reads each site's `robots.txt` before every
-request and does not open what the site excludes. Full text: [privacy policy](PRIVACY.md).
+request and does not open what the site excludes. At most once a day it also asks GitHub
+(`api.github.com`) for the number of the latest version: GitHub receives a normal request
+(your IP address and the program's User-Agent) and nothing about your ETFs or your
+portfolio; you can switch this off in *Settings*. *Report a problem* opens your browser on
+GitHub and sends nothing by itself (the text already written reaches GitHub in the page
+address, but becomes public only if you send it): you decide whether to send the report,
+which is public. Full text: [privacy policy](PRIVACY.md).
 
 ## Licence
 
@@ -127,14 +141,22 @@ of Microsoft.
 
 ## Problems, suggestions, contributions
 
-Open an [issue](../../issues) on this page: please do **not** attach portfolios, exports or
-reports, because issues are public.
+Open an [issue](../../issues) on this page, or use *Help > Report a problem…* in the
+program: please do **not** attach portfolios, exports or reports, because issues are
+public.
+
+For those who follow the project: every week an automatic check, the *sentinel* (GitHub
+Actions), tries 2 ETFs of each of the nine issuers with automatic downloads, with the
+program's own code and rules. If an issuer fails twice in a row, it opens an issue with
+the label `sentinella`, and closes it when the issuer works again; if all the issuers fail
+together, it opens nothing, because the problem is almost always the network of GitHub's
+machine.
 
 Pull requests are turned off: this repository is a copy of the project folder, so changes are never merged on GitHub. To propose a change, open an issue (you may attach a patch). Useful changes are brought into the project and published with the next version.
 
 How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
-Security problems: [SECURITY.md](SECURITY.md). What changed in each version:
-[CHANGELOG.md](CHANGELOG.md).
+Security problems: [SECURITY.md](SECURITY.md) (a private report, never a public issue or
+*Report a problem*). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -171,8 +193,12 @@ suo indirizzo, al posto di questo commento (e nella parte inglese, nello stesso 
 
 Per aggiornare, installa la versione nuova sopra la vecchia (versione portatile:
 sostituisci il file). Portafoglio, dati scaricati e impostazioni restano. Il programma non
-si aggiorna da solo: per sapere quando esce una versione nuova usa **Watch > Custom >
-Releases** in alto in questa pagina (serve un account GitHub).
+si aggiorna da solo, ma dalla versione 1.14.0 avvisa quando ne esce una nuova: al massimo
+una volta al giorno chiede a GitHub il numero dell'ultima versione e, se ce n'è una più
+recente, mostra un avviso con un pulsante che apre la pagina di download. *Aiuto >
+Controlla aggiornamenti…* controlla subito; il controllo giornaliero si spegne in
+*Impostazioni*. Puoi anche usare **Watch > Custom > Releases** in alto in questa pagina
+(serve un account GitHub).
 
 **Lingue.** Il programma e la sua guida (tasto F1) sono in italiano, inglese, francese,
 tedesco e spagnolo. Dalla versione 1.12.0 la lingua si sceglie durante l'installazione
@@ -195,6 +221,12 @@ cambiare dopo in *Impostazioni*.
 - Mostra i costi annui (TER), permette di fissare un'allocazione obiettivo, confrontare
   ETF e simulare una modifica prima di farla.
 - Esporta tutto in Excel, CSV e in un report PDF; importa le posizioni dal file del broker.
+- Avvisa quando esce una versione nuova e aiuta a segnalare un problema: *Aiuto > Segnala
+  un problema…* apre su GitHub una segnalazione pubblica nuova con il modulo del progetto;
+  il collegamento «Segnala un problema» accanto a un avviso che dice che la fonte di un
+  emittente non funziona ne apre una già compilata con la versione, l'emittente, l'ISIN e
+  il testo dell'avviso (mai gli importi). La controlli e la invii tu, con un account
+  GitHub gratuito.
 
 ### Che cosa non fa
 
@@ -221,8 +253,14 @@ nome tecnico (`ETFPortfolioAnalyzer/<versione>`), mai gli importi né la composi
 portafoglio (per trovare l'emittente di un ETF, J.P. Morgan e Invesco possono ricevere
 anche l'ISIN di un ETF che non è loro: vedi l'informativa sulla privacy). Come per ogni
 collegamento a internet, quei siti vedono il tuo indirizzo IP. Il programma legge il
-`robots.txt` di ogni sito prima di ogni richiesta e non apre ciò che il sito esclude. Testo
-completo: [informativa sulla privacy](PRIVACY.md).
+`robots.txt` di ogni sito prima di ogni richiesta e non apre ciò che il sito esclude. Al
+massimo una volta al giorno chiede anche a GitHub (`api.github.com`) il numero dell'ultima
+versione: GitHub riceve una normale richiesta (il tuo indirizzo IP e lo User-Agent del
+programma) e niente dei tuoi ETF o del tuo portafoglio; si spegne in *Impostazioni*.
+«Segnala un problema» apre il browser su GitHub e da solo non invia nulla (il testo già
+scritto arriva a GitHub nell'indirizzo della pagina, ma diventa pubblico solo se la
+invii): sei tu a decidere se inviare la segnalazione, che è pubblica. Testo completo:
+[informativa sulla privacy](PRIVACY.md).
 
 ### Licenza
 
@@ -266,12 +304,21 @@ Windows e Microsoft Store sono marchi di Microsoft.
 
 ### Problemi, proposte, contributi
 
-Apri una segnalazione ([Issues](../../issues)) in questa pagina: **non** allegare
-portafogli, esportazioni o report, perché le segnalazioni sono pubbliche.
+Apri una segnalazione ([Issues](../../issues)) in questa pagina, oppure usa *Aiuto >
+Segnala un problema…* nel programma: **non** allegare portafogli, esportazioni o report,
+perché le segnalazioni sono pubbliche.
+
+Per chi segue il progetto: ogni settimana un controllo automatico, la *sentinella*
+(GitHub Actions), prova 2 ETF per ognuno dei nove emittenti con download automatico, con
+il codice e le regole del programma. Se un emittente non funziona due volte di fila, apre
+una segnalazione con l'etichetta `sentinella`, e la chiude quando l'emittente torna a
+funzionare; se non funziona nessun emittente, non apre nulla, perché quasi sempre è un
+problema di rete della macchina di GitHub.
 
 Le pull request sono disattivate: questo repository è una copia della cartella del progetto, quindi le modifiche non vengono mai unite su GitHub. Per proporre una modifica apri una segnalazione (issue), allegando se vuoi una patch. Le modifiche utili vengono riportate nel progetto e pubblicate con la versione successiva.
 
-Come contribuire: [CONTRIBUTING.md](CONTRIBUTING.md). Problemi di sicurezza: [SECURITY.md](SECURITY.md). Che
+Come contribuire: [CONTRIBUTING.md](CONTRIBUTING.md). Problemi di sicurezza: [SECURITY.md](SECURITY.md)
+(una segnalazione privata, mai una segnalazione pubblica né «Segnala un problema»). Che
 cosa è cambiato in ogni versione: [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -310,8 +357,10 @@ Il programma tiene i suoi dati fuori dalla cartella del codice, in
 `%LOCALAPPDATA%\ETFPortfolioAnalyzer` (`database`, `cache\raw`, `logs`, `exports`,
 `portfolios`): ETFPortfolioAnalyzer è il nome tecnico del programma (`APP_NAME` in
 `app/config.py`) e non cambia, mentre il nome che le finestre mostrano, ImieiETF, è
-`NOME_PROGRAMMA` nello stesso file. La variabile d'ambiente `ETFPA_DATA_DIR` sceglie
-un'altra cartella, e con quella anche le impostazioni vanno in un file lì dentro invece
+`NOME_PROGRAMMA` nello stesso file. Sempre lì, `REPOSITORY_GITHUB` è il progetto su GitHub
+a cui il programma chiede l'ultima versione e su cui apre le segnalazioni: chi fa una
+copia derivata del progetto cambia quella riga. La variabile d'ambiente `ETFPA_DATA_DIR`
+sceglie un'altra cartella, e con quella anche le impostazioni vanno in un file lì dentro invece
 che nel registro di Windows:
 usala quando provi il programma a mano, per non toccare i tuoi dati. Il programma
 compilato per il Microsoft Store riconosce da solo di essere dentro il pacchetto e usa una
@@ -435,7 +484,7 @@ tests/integration/       test sulle fonti vere (ETFPA_LIVE=1)
 tools/                   strumenti di sviluppo e di verifica
 installer/               installatore (Inno Setup, cinque lingue)
 distribuzione/           firma SignPath, pacchetto MSIX per il Microsoft Store, note di rilascio
-.github/                 flusso di rilascio e modello per le segnalazioni
+.github/                 flussi di rilascio e della sentinella, modelli per le segnalazioni
 LICENSE, THIRD_PARTY_NOTICES.txt, licenze/   licenza del programma e dei componenti di altri
 ```
 
@@ -512,9 +561,44 @@ computer.
 | `VERIFICA_FINALE.bat`, `VERIFICA_RIPARTIZIONI.bat` | confronto con le ripartizioni pubblicate dagli emittenti |
 | `CONFRONTA_ETF.bat` | un ETF: le posizioni come le pubblica l'emittente |
 
+### La sentinella settimanale
+
+Il flusso `.github/workflows/sentinella.yml` («Sentinella») gira su GitHub Actions una volta
+alla settimana, il lunedì (GitHub può farlo partire in ritardo, anche di qualche ora), e
+quando lo si avvia a mano (*Actions > Sentinella > Run workflow*). Lancia
+`tools/sentinella.py`, che per ognuno dei nove emittenti automatici prova 2 ETF (un
+azionario e uno obbligazionario dove l'emittente ne ha), scelti fra quelli già scritti nel
+progetto, con la catena vera del programma (ISIN, emittente, download, lettura, controlli)
+e con il suo client HTTP (robots.txt, User-Agent, pause). Un emittente che non funziona
+viene riprovato una volta dopo 15 minuti, nella stessa corsa: è guasto solo se non
+funziona due volte di fila. Il rapporto, in JSON e in Markdown, compare anche nel
+riepilogo della corsa. Per ogni emittente guasto il flusso apre una segnalazione con
+l'etichetta `sentinella` e il titolo «Sentinella: » seguito dal nome dell'emittente, o
+aggiunge un commento a quella già aperta; quando l'emittente torna a funzionare la
+commenta e la chiude. Le segnalazioni ricordano che, se nel programma sul PC lo stesso ETF
+si aggiorna senza problemi, può essere un falso allarme dovuto ai server di GitHub. Il
+flusso ha solo i permessi `contents: read` e `issues: write`, e non tocca i dati di nessun
+utente.
+
+Se la prova non è affidabile (un errore della sentinella stessa, oppure tutti gli emittenti
+provati guasti insieme, quasi sempre per la rete della macchina di GitHub) lo strumento
+esce con il codice 1: la corsa diventa rossa, GitHub manda la mail della corsa fallita e
+nessuna segnalazione viene aperta, commentata o chiusa. Con una prova affidabile la corsa
+resta verde anche se un emittente è guasto: lo dicono il riepilogo e le segnalazioni. Di
+solito la corsa dura pochi minuti, fino a circa mezz'ora se un emittente va riprovato; il
+tempo massimo è di 2 ore (105 minuti per il passo della prova). La corsa a mano ha tre
+caselle: `emittenti` (vuota: tutti e nove), `attesa_minuti` (da 0 a 30) e `segnalazioni`
+(con la spunta, il valore predefinito, tocca le segnalazioni come la corsa del lunedì;
+senza, è una prova veloce che non le tocca).
+
+GitHub spegne i flussi programmati di un repository pubblico dopo 60 giorni senza
+attività: per riattivare la sentinella, *Actions > Sentinella > Enable workflow*.
+
 ### Se un sito cambia
 
 Il programma si ferma in modo controllato per quell'ETF, mostra gli ultimi dati validi con
 la loro data e continua con gli altri. Il registro `logs\app.log` nella cartella dei dati
 riporta emittente, indirizzo, risposta del sito, lettore usato, data dei dati, numero di
-righe, avvisi ed errori; i file originali scaricati restano in `cache\raw`.
+righe, avvisi ed errori; i file originali scaricati restano in `cache\raw`. Dalla 1.14.0
+accanto all'avviso c'è il collegamento «Segnala un problema», e la sentinella settimanale
+se ne accorge da sola per gli ETF che prova.

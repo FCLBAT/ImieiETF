@@ -2,7 +2,8 @@
 
 Prima si chiamava ETF Portfolio Analyzer. Le guide hanno il nome nuovo nel titolo e
 nell'intestazione, i nomi nuovi dei file (ImieiETF.exe, ImieiETF_Setup_<versione>.exe) e
-delle icone del menu Start, e in cima al riquadro delle novità la voce della 1.13.0: il nome
+delle icone del menu Start, e nel riquadro delle novità la voce della 1.13.0 (in cima nella
+1.13.0, dalla 1.14.0 sotto le voci delle versioni successive): il nome
 nuovo, che cosa succede a chi aggiorna (con l'installatore o con la versione portatile) e la
 frase sull'aiuto dell'intelligenza artificiale nella finestra Aiuto > Informazioni sul
 programma. Il nome vecchio resta solo nella voce che lo racconta.
@@ -144,6 +145,10 @@ def test_novita_della_1_13_0(lingua):
     numeri = [tuple(int(n) for n in v.split(".")) for v in versioni]
     assert numeri == sorted(numeri, reverse=True), versioni        # dalla più recente
     assert versioni.index("1.13.0") + 1 == versioni.index("1.12.0"), versioni
+    # in cima nella 1.13.0; dalla 1.14.0 sopra ci sono solo le voci delle versioni successive,
+    # fino a quella in corso
+    attuale = tuple(int(n) for n in APP_VERSION.split("."))
+    assert all((1, 13, 0) < n <= attuale for n in numeri[:versioni.index("1.13.0")]), versioni
     if APP_VERSION == "1.13.0":
         assert versioni[0] == "1.13.0", versioni                     # in cima
     i, j = _voce(pagina, lingua, "1.13.0")

@@ -9,15 +9,39 @@ from __future__ import annotations
 
 import io
 import re
+import zipfile
 from typing import Any
 
 from openpyxl import load_workbook
+
+from app.i18n import N_
+from app.utils.xml_sicuro import INIZIO, parte_xml_insolita, sembra_xml
+
+#: Dimensione massima di un file Excel DOPO la decompressione (dalla 1.14.0). Un XLSX è un
+#: archivio compresso: pochi kB costruiti apposta possono diventare decine di GB in
+#: memoria e bloccare il PC. Le composizioni vere restano sotto i 100 MB.
+DIMENSIONE_MASSIMA_APERTO = 1024 * 1024 * 1024
+
+
+def _apri(content: bytes):
+    with zipfile.ZipFile(io.BytesIO(content)) as z:
+        aperto = sum(v.file_size for v in z.infolist())
+        if aperto > DIMENSIONE_MASSIMA_APERTO:
+            raise ValueError(N_("il file Excel, una volta aperto, è troppo grande ({mb} MB)")
+                             .format(mb=aperto // (1024 * 1024)))
+        for v in z.infolist():
+            with z.open(v) as f:
+                inizio = f.read(INIZIO)
+            if sembra_xml(inizio) and parte_xml_insolita(inizio):
+                raise ValueError(N_("il file Excel contiene parti che Excel non scrive: per "
+                                    "sicurezza non si legge"))
+    return load_workbook(io.BytesIO(content), read_only=True, data_only=True)
 
 
 def read_sheet_rows(content: bytes, sheet: str | int = 0,
                     max_rows: int | None = None) -> tuple[list[list[Any]], str]:
     """Restituisce (righe, nome_foglio). Le celle vuote diventano None."""
-    wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    wb = _apri(content)
     try:
         ws = wb[sheet] if isinstance(sheet, str) else wb[wb.sheetnames[sheet]]
         # Dalla 1.7.0: alcuni programmi scrivono nel file una dimensione sbagliata
@@ -44,7 +68,7 @@ def read_sheet_rows(content: bytes, sheet: str | int = 0,
 
 
 def sheet_names(content: bytes) -> list[str]:
-    wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    wb = _apri(content)
     try:
         return list(wb.sheetnames)
     finally:

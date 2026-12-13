@@ -516,6 +516,48 @@ class TestGuida1120(_Guida):
         self.assertIn("ImieiETF - Guida", self.testo)
 
 
+class TestGuida1140(_Guida):
+    """1.14.0: avviso di versione nuova e «Segnala un problema», con i testi esatti del
+    programma (le cinque guide: tests/unit/test_versione_1_14_0_guide.py)."""
+
+    #: testi dell'interfaccia (decisione D5) che la guida riporta parola per parola
+    TESTI = ("Controlla aggiornamenti…", "Segnala un problema…", "Segnala un problema",
+             "Controlla una volta al giorno se c'è una versione nuova",
+             "Il programma chiede a GitHub solo il numero dell'ultima versione: "
+             "non invia nessun dato.",
+             "Versione nuova disponibile", "Apri la pagina di download", "Non ora",
+             "Salta questa versione",
+             "Non è stato possibile controllare se c'è una versione nuova. Riprova più tardi.",
+             "In questa edizione gli aggiornamenti arrivano dal Microsoft Store.",
+             "Prima di inviare controlla il testo: la segnalazione è pubblica.")
+
+    def test_testi_del_programma_nella_guida(self):
+        # i sorgenti del programma, con le stringhe spezzate su più righe riunite
+        sorgenti = re.sub(r'"\s*\n\s*"', "", "".join(
+            p.read_text(encoding="utf-8") for p in sorted((RADICE / "app").rglob("*.py"))))
+        for testo in self.TESTI:
+            self.assertIn(testo, sorgenti, testo)
+            self.assertNelTesto(testo)
+
+    def test_dove_la_guida_ne_parla(self):
+        installazione = self.capitolo("installazione")
+        # il programma avvisa, ma non si aggiorna da solo
+        self.assertIn("Il programma non si aggiorna da solo", installazione)
+        self.assertNelTesto("Il programma non scarica e non installa nulla da solo", installazione)
+        for pulsante in ("Apri la pagina di download", "Non ora", "Salta questa versione"):
+            self.assertNelTesto(pulsante, installazione)
+        self.assertNelTesto("Controlla una volta al giorno se c'è una versione nuova",
+                            self.capitolo("impostazioni"))
+        avvisi = self.capitolo("avvisi")
+        for frase in ("Segnala un problema", "pubblica", "account GitHub", "Report a vulnerability",
+                      "ultimi dati salvati", "Import manuale"):
+            self.assertNelTesto(frase, avvisi)
+        dati = self.capitolo("dati")
+        for frase in ("GitHub", "numero dell'ultima versione", "Modalità offline",
+                      "Microsoft Store"):
+            self.assertNelTesto(frase, dati)
+
+
 class TestGuideDecisioniAutore(unittest.TestCase):
     """1.12.0, decisioni dell'autore, in tutte e cinque le guide: licenza MIT al posto della
     GPL (i componenti di altri autori restano con le loro licenze), aiuto dell'intelligenza

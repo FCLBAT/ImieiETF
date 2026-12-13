@@ -133,6 +133,7 @@ def _selftest_gui(lingua_da_chiedere: bool | None = None) -> int:
         esito_1110 = _selftest_1110()
         esito_1120 = _selftest_1120(lingua_da_chiedere)
         esito_1130 = _selftest_1130()
+        esito_1140 = _selftest_1140(win)
         esito_licenze = _selftest_licenze()
         win._busy = False
         win.close()
@@ -150,7 +151,7 @@ def _selftest_gui(lingua_da_chiedere: bool | None = None) -> int:
               f"testi Qt nella lingua ({lingua()}): {'sì' if tradotto else 'no'}; "
               f"{esito_scheda}; {esito_150}; {esito_160}; {esito_170}; {esito_180}; "
               f"{esito_190}; {esito_1100}; {esito_1110}; {esito_1120}; {esito_1130}; "
-              f"{esito_licenze}; {esito_export}")
+              f"{esito_1140}; {esito_licenze}; {esito_export}")
         return 0
     except Exception as exc:
         import traceback
@@ -624,6 +625,132 @@ def _selftest_1130() -> str:
     return (f"1.13.0: nome {NOME_PROGRAMMA}{proprieta}, nome tecnico {APP_NAME} per dati, "
             f"impostazioni e siti; frase sull'aiuto dell'intelligenza artificiale nella "
             f"finestra Informazioni in {len(frasi)} lingue")
+
+
+def _selftest_1140(win) -> str:
+    """Parti della 1.14.0, SENZA rete: avviso di versione nuova (confronto delle versioni,
+    lettura di una risposta finta dell'API di GitHub, decisione «controllare o no»), voci
+    del menu Aiuto «Controlla aggiornamenti…» e «Segnala un problema…», casella delle
+    Impostazioni, indirizzo della segnalazione di un guasto (titolo e testo senza importi,
+    altri ISIN o percorsi) e i testi nelle cinque lingue. Alla fine la lingua in uso è
+    quella di prima."""
+    import json
+    from datetime import date, timedelta
+    from types import SimpleNamespace
+    from urllib.parse import parse_qs, urlsplit
+
+    from app import aggiornamenti, config, segnalazione
+    from app.analytics.controllo import Stato, guasto_della_fonte
+    from app.gui.dialogs import SettingsDialog
+    from app.i18n import LINGUE, imposta_lingua, lingua, tr
+    from app.models.core import FetchStatus
+    # versioni: confronto numerico, un tag non valido non dà avvisi
+    if not (aggiornamenti.piu_recente("v1.10.0", "1.9.0")
+            and aggiornamenti.piu_recente("v1.14.1", "1.14.0")
+            and not aggiornamenti.piu_recente("v1.14.0", "1.14.0")
+            and not aggiornamenti.piu_recente("v1.13.9", "1.14.0")
+            and not aggiornamenti.piu_recente("v1.15.0-beta", "1.14.0")):
+        raise RuntimeError("versione nuova: confronto delle versioni non corretto")
+    # una risposta finta dell'API: si leggono solo tag_name e html_url
+    pagina = config.PAGINA_PROGETTO + "/releases/tag/v99.0.0"
+    risposta = json.dumps({"tag_name": "v99.0.0", "html_url": pagina, "body": "x"}).encode()
+    chieste = []
+
+    class _ClientFinto:
+        def get(self, url, **_opzioni):
+            chieste.append(url)
+            return SimpleNamespace(content=risposta)
+    ultima = aggiornamenti.chiedi_ultima_versione(_ClientFinto())
+    if (chieste != [config.API_ULTIMA_VERSIONE] or ultima.versione != "99.0.0"
+            or ultima.pagina != pagina):
+        raise RuntimeError(f"versione nuova: risposta dell'API letta male ({ultima})")
+    altro_sito = json.dumps({"tag_name": "v99.0.0", "html_url": "https://example.com/x"})
+    if (aggiornamenti.leggi_risposta(altro_sito).pagina != config.PAGINA_ULTIMA_VERSIONE
+            or aggiornamenti.leggi_risposta('{"message": "Not Found"}') is not None):
+        raise RuntimeError("versione nuova: risposta non valida accettata")
+    # quando controllare: mai con l'impostazione spenta, offline, nell'edizione Store, se
+    # oggi è già stato fatto; e mai in questa autodiagnosi (nessuna rete)
+    oggi = date.today()
+    ieri = (oggi - timedelta(days=1)).isoformat()
+    regola = dict(attivo=True, ultimo_controllo=ieri, oggi=oggi, offline=False, store=False,
+                  prova=False)
+    if not aggiornamenti.va_controllato(**regola) or any(
+            aggiornamenti.va_controllato(**{**regola, chiave: valore})
+            for chiave, valore in (("attivo", False), ("offline", True), ("store", True),
+                                   ("ultimo_controllo", oggi.isoformat()), ("prova", True))):
+        raise RuntimeError("versione nuova: decisione «controllare o no» non corretta")
+    if aggiornamenti.va_controllato(attivo=True, ultimo_controllo=ieri):
+        raise RuntimeError("versione nuova: l'autodiagnosi farebbe una richiesta di rete")
+    # menu Aiuto e casella delle Impostazioni
+    voci = [a for m in win.menuBar().actions() if m.menu() for a in m.menu().actions()]
+    for azione, testo in ((win.act_aggiornamenti, "Controlla aggiornamenti…"),
+                          (win.act_segnala, "Segnala un problema…")):
+        if azione not in voci or azione.text() != tr(testo):
+            raise RuntimeError(f"menu Aiuto: voce «{tr(testo)}» assente")
+    impostazioni = SettingsDialog(win)
+    try:
+        casella = impostazioni.controlla_aggiornamenti
+        if aggiornamenti.edizione_store():
+            if casella is not None:
+                raise RuntimeError("Impostazioni: casella dell'avviso nell'edizione Store")
+        elif casella is None or casella.text() != tr(
+                "Controlla una volta al giorno se c'è una versione nuova"):
+            raise RuntimeError("Impostazioni: casella dell'avviso di versione nuova assente")
+    finally:
+        impostazioni.close()
+    # «Segnala un problema»: solo per un guasto di una fonte automatica; titolo e testo
+    # senza importi, altri ISIN o percorsi del PC
+    isin, altro = "IE00B4L5Y983", "IE00B5BMR087"
+    rotto = SimpleNamespace(status=FetchStatus.FAILED, provider="iShares / BlackRock",
+                            message="Discovery fallita: HTTP 404")
+    senza_fonte = SimpleNamespace(status=FetchStatus.NOT_SUPPORTED, provider="UBS ETF",
+                                  message="")
+    if (guasto_della_fonte(rotto, Stato.ERRORE) is None
+            or guasto_della_fonte(rotto, Stato.ERRORE, offline=True) is not None
+            or guasto_della_fonte(senza_fonte, Stato.NON_SUPPORTATO) is not None):
+        raise RuntimeError("«Segnala un problema»: guasti della fonte riconosciuti male")
+    indirizzo = segnalazione.indirizzo_guasto(
+        "iShares / BlackRock", isin, f"{isin}: 1.234,56 EUR, {altro}, "
+        r"C:\Users\utente\Documenti\portafoglio.json", oggi)
+    campi = parse_qs(urlsplit(indirizzo).query)
+    titolo, testo = campi.get("title", [""])[0], campi.get("body", [""])[0]
+    if (not indirizzo.startswith(config.NUOVA_SEGNALAZIONE + "?") or len(indirizzo) > 3000
+            or titolo != tr("{emittente} {isin}: problema con la fonte",
+                            emittente="iShares / BlackRock", isin=isin)
+            or isin not in testo or config.APP_VERSION not in testo
+            or tr("Prima di inviare controlla il testo: la segnalazione è pubblica.") not in testo
+            or any(x in titolo + testo for x in ("1.234,56", altro, "Users", "portafoglio.json"))):
+        raise RuntimeError("«Segnala un problema»: indirizzo della segnalazione non valido")
+    if not segnalazione.indirizzo_segnalazione().endswith("/issues/new?template=problema.md"):
+        raise RuntimeError("«Segnala un problema»: modello della segnalazione assente")
+    # i testi nuovi nelle cinque lingue
+    testi = ("Controlla aggiornamenti…", "Segnala un problema…", "Segnala un problema",
+             "Controlla una volta al giorno se c'è una versione nuova",
+             "Il programma chiede a GitHub solo il numero dell'ultima versione: non invia "
+             "nessun dato.", "Versione nuova disponibile", "Apri la pagina di download",
+             "Non ora", "Salta questa versione",
+             "Stai già usando l'ultima versione ({attuale}).",
+             "Non è stato possibile controllare se c'è una versione nuova. Riprova più tardi.",
+             "In questa edizione gli aggiornamenti arrivano dal Microsoft Store.",
+             "Prima di inviare controlla il testo: la segnalazione è pubblica.",
+             "È disponibile {app} {nuova}. Stai usando la versione {attuale}.",
+             "{emittente} {isin}: problema con la fonte")
+    prima = lingua()
+    ferme = []
+    try:
+        for codice in LINGUE:
+            imposta_lingua(codice)
+            if codice != "it":
+                ferme += [f"{codice}: {t}" for t in testi if tr(t) == t]
+    finally:
+        imposta_lingua(prima)
+    if ferme:
+        raise RuntimeError(f"versione nuova e segnalazioni: testi non tradotti {ferme[:3]}")
+    return (f"1.14.0: avviso di versione nuova (versioni confrontate, risposta di GitHub letta "
+            f"senza rete, nessun controllo offline, nell'edizione Store o già fatto oggi), "
+            f"menu Aiuto con «{tr('Controlla aggiornamenti…')}» e "
+            f"«{tr('Segnala un problema…')}», segnalazione senza importi; testi in "
+            f"{len(LINGUE)} lingue")
 
 
 def _selftest_licenze() -> str:

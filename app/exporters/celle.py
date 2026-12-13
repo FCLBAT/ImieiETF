@@ -1,6 +1,6 @@
 """Celle "sicure" per CSV ed Excel (dalla 1.7.0).
 
-Un solo posto per tre regole che valgono per ogni file esportato:
+Un solo posto per quattro regole che valgono per ogni file esportato:
 
 * **decimali con la virgola** nei CSV: i file usano il punto e virgola come
   separatore e si aprono con un doppio clic in Excel italiano, che legge
@@ -11,7 +11,9 @@ Un solo posto per tre regole che valgono per ogni file esportato:
   file di un emittente) in Excel diventerebbe una formula, persino un
   collegamento. Nei CSV si antepone un apostrofo, nell'Excel la cella resta testo;
 * **niente caratteri di controllo**: Excel non li accetta e un solo carattere
-  bloccava l'intera esportazione.
+  bloccava l'intera esportazione;
+* **niente cartelle del PC** (dalla 1.14.0): di un file si scrive solo il nome. Nel
+  percorso c'è il nome dell'utente di Windows, e un file esportato si manda ad altri.
 
 Dalla 1.8.0 il formato dei CSV si sceglie in Impostazioni (SETTINGS.csv_format):
 **italiano** (come sopra: ';' fra le colonne, virgola decimale) oppure
@@ -83,6 +85,22 @@ _INIZIO_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 _CONTROLLO = re.compile(r"[\000-\010]|[\013-\014]|[\016-\037]")
 
 
+#: le cartelle di un percorso («C:\Users\…\», anche con «/», e «\\server\…\»);
+#: dopo «Users» anche il nome dell'utente, pure se il percorso finisce lì
+_PARTE = r"[^\\/:*?\"<>|\r\n]+"
+_CARTELLE = re.compile(
+    rf"(?<![A-Za-z])[A-Za-z]:[\\/]+(?:(?:Users|Utenti)[\\/]+{_PARTE}(?:[\\/]+|$|(?=[:*?\"<>|\r\n])))?"
+    rf"(?:{_PARTE}[\\/]+)*"
+    rf"|(?<![\w:/\\])(?:\\\\+|//)(?:{_PARTE}[\\/]+)+", re.IGNORECASE)
+
+
+def senza_cartelle(testo: str) -> str:
+    """«C:\\Users\\…\\holdings.csv» -> «holdings.csv»; gli indirizzi web non cambiano."""
+    if ":" not in testo and "\\\\" not in testo and "//" not in testo:
+        return testo
+    return _CARTELLE.sub("", testo)
+
+
 def senza_controllo(testo: str) -> str:
     """Toglie i caratteri di controllo (tranne tabulazione e a capo)."""
     return _CONTROLLO.sub("", testo)
@@ -119,7 +137,7 @@ def cella_csv(v, decimale: str | None = None) -> str:
     if isinstance(v, float):
         return numero_decimale(v, decimale=decimale) \
             if v == v and abs(v) != float("inf") else ""
-    testo = senza_controllo(str(v))
+    testo = senza_cartelle(senza_controllo(str(v)))
     if _NUMERO_PUNTO.match(testo):
         return testo.replace(".", decimale)
     if testo.startswith(_INIZIO_FORMULA) and not _NUMERICO.match(testo):
@@ -153,9 +171,10 @@ def numero_da_csv(testo: str, decimale: str = ",") -> float:
 
 
 def testo_excel(v):
-    """Valore pronto per una cella Excel: testi senza caratteri di controllo."""
+    """Valore pronto per una cella Excel: testi senza caratteri di controllo e senza le
+    cartelle del PC."""
     if isinstance(v, str):
-        return senza_controllo(v)
+        return senza_cartelle(senza_controllo(v))
     return v
 
 

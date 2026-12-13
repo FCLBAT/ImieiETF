@@ -28,13 +28,27 @@
 <body>
 
 <h1>ImieiETF - Benutzerhandbuch</h1>
-<p class="sotto">Version 1.13.0. Dieses Handbuch beschreibt alle Funktionen des Programms in der
+<p class="sotto">Version 1.14.0. Dieses Handbuch beschreibt alle Funktionen des Programms in der
 Reihenfolge, in der Sie sie verwenden. Sie öffnen es mit der Schaltfläche <b>Handbuch</b> oder mit der
 Taste <b>F1</b>; in der mit dem Installationsprogramm installierten Version öffnet es sich auch im
 Browser, über das Symbol <i>ImieiETF - Handbuch</i> im Startmenü (Name des Symbols und
 Sprache des Handbuchs entsprechen der im Installationsprogramm gewählten Sprache).</p>
 
 <table width="100%" cellspacing="0" cellpadding="0"><tr><td class="box" bgcolor="#ecfdf5">
+<b>Neu in Version 1.14.0 (12.12.2026).</b> Das Programm <b>meldet, wenn eine neue Version
+erscheint</b>: Höchstens einmal am Tag fragt es GitHub nach der Nummer der neuesten Version, ohne Daten zu
+senden, und wenn es eine neuere gibt, zeigt es das im Fenster <i>Neue Version verfügbar</i> an. Es
+installiert nichts selbst; die Prüfung lässt sich auch sofort mit <i>Hilfe &gt; Nach Updates suchen…</i>
+starten und in den <b>Einstellungen</b> ausschalten (<a href="#installazione">Kapitel 2</a>).
+Neuer Menüpunkt <i>Hilfe &gt; Problem melden…</i> und, neben den Warnungen über den Ausfall einer
+automatischen Quelle, der Link <b>Problem melden</b>, der auf der Projektseite eine Meldung mit bereits
+geschriebenem Text vorbereitet (<a href="#avvisi">Kapitel 12</a>). Jede Woche prüft ein automatischer
+<b>Wächter</b> des Projekts auf GitHub die Quellen aller Emittenten mit automatischer Aktualisierung und
+benachrichtigt den Autor, wenn eine nicht mehr funktioniert: Er verwendet weder Ihren PC noch Ihre
+Daten. Mehr <b>Sicherheit</b>: Texte von Websites und aus importierten Dateien werden immer als reiner Text
+angezeigt, und zwei Bibliotheken wurden aktualisiert, weil sie bekannte Sicherheitslücken hatten.
+Exportierte Dateien und gespeicherte Portfolios <b>enthalten keine Pfade Ihres PCs mehr</b>, in denen
+der Windows-Benutzername steht (<a href="#salvare">Kapitel 33</a>).<br><br>
 <b>Neu in Version 1.13.0 (08.12.2026).</b> Das Programm hat einen neuen Namen: Es heißt <b>ImieiETF</b>
 (früher hieß es ETF Portfolio Analyzer) und kann dasselbe wie bisher. Wenn Sie mit dem
 <b>Installationsprogramm</b> aktualisieren, wird das alte Programm ersetzt, und die Symbole im Startmenü
@@ -265,7 +279,7 @@ alles so vor, wie Sie es verlassen haben (<a href="#automatico">Kapitel 10</a>).
 die Ihnen lieber ist: Beide bieten dieselben Funktionen und verwenden dieselben Daten.</p>
 <table class="t" width="100%">
 <tr><th>Variante</th><th>Verwendung</th><th>Wann sinnvoll</th></tr>
-<tr><td><b>Installationsprogramm</b><br><i>ImieiETF_Setup_1.13.0.exe</i></td>
+<tr><td><b>Installationsprogramm</b><br><i>ImieiETF_Setup_1.14.0.exe</i></td>
 <td>Doppelklick, Sprache wählen (vorgeschlagen wird die von Windows) und <b>Weiter</b> bis
 <b>Fertigstellen</b>. Haben Sie das Programm mit Ihrem Windows-Benutzerkonto noch nie verwendet, gilt
 die gewählte Sprache auch für das Programm, das beim ersten Öffnen nicht erneut danach fragt (wer
@@ -283,8 +297,9 @@ können die Datei ablegen, wo Sie möchten, auch auf einem USB-Stick.</td>
 <td>PCs, auf denen Sie keine Programme installieren möchten oder dürfen; schnelle Tests.</td></tr>
 </table>
 <ul>
-  <li>Eine Internetverbindung ist nur zum Herunterladen der Daten nötig. Sie müssen kein Konto anlegen,
-      und es werden keine personenbezogenen Daten übertragen (<a href="#dati">Kapitel 42</a>).</li>
+  <li>Eine Internetverbindung ist nur zum Herunterladen der Daten nötig und um zu erfahren, ob es eine
+      neue Version des Programms gibt. Sie müssen kein Konto anlegen, und es werden keine
+      personenbezogenen Daten übertragen (<a href="#dati">Kapitel 42</a>).</li>
   <li>Beim ersten Mal zeigt Windows möglicherweise <i>„Der Computer wurde durch Windows geschützt“</i>
       (SmartScreen) an, sowohl beim Installationsprogramm als auch bei der portablen Datei, weil die
       Dateien dieser Version keine digitale Signatur haben. Klicken Sie auf <b>Weitere
@@ -343,8 +358,9 @@ Programms (<a href="#impostazioni">Kapitel 37</a>).</p>
 <h3>Programm auf eine neue Version aktualisieren</h3>
 <p>Das Programm aktualisiert sich nicht selbst: Neue Versionen laden Sie von der Projektseite auf GitHub
 herunter (ihre Adresse steht in der Zeile „Source code“ von THIRD_PARTY_NOTICES.txt, unter Hilfe &gt;
-Über das Programm &gt; Lizenzen). Um zu erfahren, wann eine erscheint, verwenden Sie oben auf dieser Seite
-<b>Watch &gt; Custom &gt; Releases</b> (dafür ist ein GitHub-Konto nötig). Installierte Version: Starten
+Über das Programm &gt; Lizenzen). Wenn eine erscheint, sagt Ihnen das seit Version 1.14.0 das Programm
+selbst (<i>Neue Version</i>, weiter unten); auf GitHub können Sie außerdem oben auf dieser Seite
+<b>Watch &gt; Custom &gt; Releases</b> verwenden (dafür ist ein GitHub-Konto nötig). Installierte Version: Starten
 Sie das Installationsprogramm der neuen Version; es installiert sich
 über die vorherige, im selben Ordner (ist das Programm geöffnet, bietet das Installationsprogramm an, es
 zu schließen). Portable Version: Ersetzen Sie die Datei <i>ImieiETF.exe</i> durch die neue. In beiden Fällen
@@ -352,7 +368,32 @@ bleiben Portfolio, heruntergeladene Daten und Einstellungen erhalten: Sie liegen
 Benutzerkontos, nicht im Programm.
 Beim ersten Start einer Version mit überarbeitetem Handbuch öffnet sich das Handbuch einmal von selbst.
 Unten rechts im Fenster finden Sie stets die Version und das Build-Datum.</p>
-<p><b>Von einer früheren Version</b> aus ist nichts zu tun: Version 1.13.0 liest dieselben gespeicherten
+<p><b>Neue Version.</b> Höchstens einmal am Tag, kurz nach dem Öffnen und ohne es zu verlangsamen, fragt
+das Programm GitHub nach der Nummer der neuesten veröffentlichten Version. Ist sie neuer als die, die Sie
+verwenden, erscheint das Fenster <b>Neue Version verfügbar</b>, das angibt, welche Version verfügbar ist
+und welche Sie verwenden; das Fenster blockiert das Programm nicht. Es hat drei Schaltflächen:</p>
+<ul>
+  <li><b>Downloadseite öffnen</b>: öffnet im Browser die Seite der neuen Version auf der Projektseite auf
+      GitHub, von der Sie das Installationsprogramm oder die portable Datei herunterladen;</li>
+  <li><b>Nicht jetzt</b>: schließt das Fenster; der Hinweis erscheint bei der Prüfung an einem anderen
+      Tag wieder;</li>
+  <li><b>Diese Version überspringen</b>: Für diese Version meldet sich die automatische Prüfung nicht
+      mehr; sie meldet sich wieder, wenn eine noch neuere erscheint.</li>
+</ul>
+<p>Das Programm lädt nichts selbst herunter und installiert nichts. Zum Aktualisieren starten Sie bei der
+installierten Version das Installationsprogramm der neuen Version, das sich über die vorherige Version
+installiert; bei der portablen Version ersetzen Sie die Datei <i>ImieiETF.exe</i> durch die neue. Mit
+<i>Hilfe &gt; Nach Updates suchen…</i> erfolgt die Prüfung sofort, auch wenn sie heute schon stattgefunden
+hat, und es erscheint immer eine Antwort: das Fenster der neuen Version, <i>Sie verwenden bereits die
+neueste Version</i> (mit ihrer Nummer) oder <i>Es konnte nicht geprüft werden, ob eine neue Version
+verfügbar ist. Versuchen Sie es später erneut.</i> Die automatische Prüfung läuft nur einmal, wenige
+Sekunden nach dem Öffnen, und nicht, wenn Sie bis dahin bereits den <b>Offlinemodus</b> gewählt haben; um
+sie ganz auszuschalten, entfernen Sie das Häkchen bei <b>Einmal am Tag nach einer neuen Version
+suchen</b> in den <a href="#impostazioni">Einstellungen</a>; was GitHub erhält, erklärt
+<a href="#dati">Kapitel 42</a>. Haben Sie das Programm aus dem Microsoft Store installiert, gibt es diese
+Prüfung nicht, weil neue Versionen über den Store kommen: <i>Hilfe &gt; Nach Updates suchen…</i> antwortet
+<i>In dieser Ausgabe kommen Updates über den Microsoft Store.</i></p>
+<p><b>Von einer früheren Version</b> aus ist nichts zu tun: Version 1.14.0 liest dieselben gespeicherten
 Daten und fragt beim ersten Öffnen nur einmal nach der Sprache, falls Sie diese nicht schon mit Version
 1.12.0 gewählt haben (Version 1.7.0 hat das Nachrichtenarchiv
 hinzugefügt, Datei <i>cache\notizie.json</i>, das ältere Versionen beim erneuten Öffnen ignorieren). Vor
@@ -392,7 +433,10 @@ Version wird vor der Veröffentlichung vom Autor und durch die automatischen Tes
       Sie lässt sich auch per Tastatur öffnen: <span class="k">Alt</span>, dann der unterstrichene Buchstabe.
       <i>Hilfe &gt; Über das Programm</i> zeigt Version und Build-Datum, die Lizenz, den Hinweis auf die
       Hilfe der künstlichen Intelligenz und die Schaltfläche <b>Lizenzen</b>
-      (<a href="#licenze">Kapitel 2</a>).</li>
+      (<a href="#licenze">Kapitel 2</a>). <i>Hilfe &gt; Nach Updates suchen…</i> prüft sofort, ob es
+      eine neue Version des Programms gibt (<a href="#installazione">Kapitel 2</a>);
+      <i>Hilfe &gt; Problem melden…</i> öffnet im Browser die Seite, auf der Sie auf der Projektseite
+      eine Meldung schreiben (<a href="#faq">Kapitel 41</a>).</li>
   <li><b>Schaltflächenleiste</b>: alle Aktionen (<a href="#barra">Kapitel 4</a>). Wenn der Mauszeiger auf
       einer Schaltfläche ruht, erscheint eine kurze Erklärung mit dem zugehörigen Tastenkürzel.</li>
   <li><b>Bereich PORTFOLIO</b>: das Suchfeld, die Anzahl der ETFs mit dem Gesamtbetrag und die
@@ -465,7 +509,7 @@ der zweiten Import, Speichern, Export, Referenzinformationen und Handbuch.</p>
 Import, Exporte, Beenden), <i>Portfolio</i> (Hinzufügen, Bearbeiten, Entfernen, Entfernen rückgängig machen,
 Details, Suchen), <i>Daten</i> (Aktualisieren, Download erzwingen, Offlinemodus, Analysieren), <i>Extras</i>
 (Simulator, Vergleich, Katalog, Nachrichten, Geprüfte Quellen, Einstellungen) und <i>Hilfe</i> (Handbuch,
-Über das Programm).</p>
+Nach Updates suchen, Problem melden, Über das Programm).</p>
 <p>Während das Programm arbeitet (Aktualisierung, Analyse, Export, Bericht), sind die Schaltflächen, die
 dabei stören könnten, deaktiviert und werden am Ende automatisch wieder aktiv; <b>Entfernen</b>,
 <b>Alle entfernen</b>, <b>Details</b>, <b>ETF-Katalog...</b>, <b>ETF-Nachrichten</b>,
@@ -796,6 +840,8 @@ der Registerkarten Länder und Sektoren. <b>Sie fließen nie in die Berechnungen
   <li><b>Eine verdächtige Datei</b> (auffällige Gewichtssumme, Datei eines anderen ETF) ersetzt die
       bereits gespeicherten einwandfreien Daten nicht; ebenso wenig tun das Daten mit einem älteren Datum.</li>
 </ul>
+<p>Neben der Warnung zu einer ausgefallenen automatischen Quelle steht der Link <b>Problem melden</b>,
+der eine Meldung für den Autor vorbereitet (<a href="#avvisi">Kapitel 12</a>).</p>
 <h3>Download erzwingen</h3>
 <p>Speichert die Dateien auch dann neu, wenn sie sich nicht geändert haben, und liest die Fondsseiten (TER,
 NAV, Beschreibung) und die Tabellen der Registerkarte Offizielle Daten sofort neu ein, ohne die 20 Stunden
@@ -834,6 +880,9 @@ das Programm beendet; die bereits heruntergeladenen Daten bleiben gespeichert.</
   <li><b>Tägliche Momentaufnahme</b>: Nach jeder Analyse mit Daten speichert das Programm eine Momentaufnahme
       des Portfolios, die nur aus Prozentsätzen besteht, für die Registerkarte Änderungen
       (<a href="#variazioni">Kapitel 24</a>).</li>
+  <li><b>Neue Version</b>: Höchstens einmal am Tag prüft es, ob eine neue Version des Programms
+      erschienen ist, und meldet sie, falls es eine gibt; es lädt nichts herunter und installiert nichts
+      (<a href="#installazione">Kapitel 2</a>).</li>
   <li><b>Automatische Bereinigung</b>, damit nichts Unnötiges aufbewahrt wird:
       <ul>
         <li>für jeden ETF bleibt nur die <b>neueste Version</b> der Daten und der heruntergeladenen Datei:
@@ -967,6 +1016,34 @@ und drücken Sie <span class="k">Eingabe</span> oder die Leertaste). Es öffnet 
 <tr><td>Schließung oder Verschmelzung</td><td>Hoch</td><td><i>nicht mehr im Katalog des Emittenten</i>: Der ETF stand bei einem früheren Abruf im Katalog seines Emittenten und fehlt beim letzten vollständigen Abruf. Gilt für die Emittenten, deren gesamten Katalog das Programm liest: iShares, Amundi, Vanguard, SPDR, HSBC und Franklin Templeton.</td><td>Prüfen Sie dies auf der Website des Emittenten oder fragen Sie Ihre Bank oder Ihren Broker. Wurde der Fonds geschlossen, entfernen Sie den ETF mit Entfernen; wurde er verschmolzen, fügen Sie den aufnehmenden Fonds hinzu und entfernen Sie den bisherigen.</td></tr>
 <tr><td>Schließung oder Verschmelzung</td><td>Mittel</td><td><i>Eine Nachricht erwähnt eine Schließung oder Verschmelzung</i>: Eine Nachricht der letzten 120 Tage nennt den ETF und spricht im selben Satz oder in der Überschrift von Schließung, Liquidation oder Verschmelzung. Unter der Erläuterung erscheinen die Überschriften der Nachrichten (höchstens drei).</td><td>Lesen Sie die Nachricht unter ETF-Nachrichten und prüfen Sie die Website des Emittenten.</td></tr>
 </table>
+<h3>Den Ausfall einer Quelle melden</h3>
+<p>Neben den Warnungen, die auf einen <b>Ausfall einer automatischen Quelle</b> hinweisen (der Download ist
+nicht gelungen, die Datei des Emittenten lässt sich nicht lesen oder ist ungültig, die Website antwortet mit
+einem Fehler), steht der Link <b>Problem melden</b>: im Dashboard im Bereich <i>Warnungen, die
+schwerwiegendsten zuerst</i> und im Fenster mit den Warnungen in der Erklärung der ausgewählten Warnung.
+Er erscheint nicht bei ETFs, die nur mit dem manuellen Import aktualisiert werden, bei lediglich
+veralteten Daten, bei Schließungen und Verschmelzungen, bei Verbindungsproblemen, die an Ihrem PC oder am
+Netz liegen können, nach dem Offlinemodus und bei Warnungen, die nur informieren.</p>
+<ul>
+  <li>Der Link öffnet im Browser die Seite einer <b>neuen Meldung</b> auf der Projektseite auf GitHub, mit
+      bereits geschriebenem Titel und Text in der Sprache des Programms: Programmversion, Emittent, ISIN
+      des ETF, Text der Warnung und Datum. Er enthält keine Beträge, keine anderen ETFs des Portfolios und
+      keine Namen von Dateien oder Ordnern Ihres PCs.</li>
+  <li>Die Meldung ist <b>öffentlich</b>: Jeder kann sie lesen. Prüfen Sie den Text vor dem Senden und
+      entfernen Sie, was Sie nicht zeigen möchten; daran erinnert auch der Satz am Anfang des Textes:
+      <i>Prüfen Sie den Text vor dem Senden: Die Meldung ist öffentlich.</i> Sie wird erst veröffentlicht,
+      wenn Sie sie senden.</li>
+  <li>Zum Senden brauchen Sie ein kostenloses <b>GitHub-Konto</b>: Sind Sie nicht angemeldet, fordert
+      GitHub Sie auf, sich anzumelden oder ein Konto anzulegen.</li>
+  <li>Ein <b>Sicherheitsproblem</b> gehört nicht in eine öffentliche Meldung: Öffnen Sie auf der
+      Projektseite die Registerkarte <b>Security</b> und wählen Sie <b>Report a vulnerability</b>, eine
+      private Meldung zwischen Ihnen und dem Autor.</li>
+  <li>Inzwischen arbeitet das Programm weiter: Für diesen ETF verwendet es die <b>zuletzt gespeicherten
+      Daten</b>, falls vorhanden, mit ihrem Datum, und Sie können ihn jederzeit mit dem
+      <a href="#import">manuellen Import</a> aktualisieren.</li>
+</ul>
+<p>Für ein Problem, das keine Quelle betrifft, verwenden Sie <i>Hilfe &gt; Problem melden…</i>
+(<a href="#faq">Kapitel 41</a>).</p>
 <h3>Geschlossene oder verschmolzene ETFs</h3>
 <p>Ein Emittent kann einen ETF <b>schließen</b>, also liquidieren und den Gegenwert der Anteile
 auszahlen, oder ihn mit einem anderen Fonds <b>verschmelzen</b>, auf den die Anteile übergehen. Meist
@@ -1874,8 +1951,9 @@ klicken Sie auf <b>Entfernen</b>, fügen Sie ihn mit <b>ETF hinzufügen</b> erne
   <li>Speichern ist nicht nötig: Das Programm speichert das letzte Portfolio selbstständig und öffnet es
       beim Start wieder (<a href="#automatico">Kapitel 10</a>).</li>
   <li><b>Portfolio speichern</b> (<span class="k">Strg+S</span>) erstellt eine <i>.json</i>-Datei mit ISIN,
-      Beträgen, gegebenenfalls Anteilen (mit der letzten Berechnung aus dem NAV), Kennungen, Zielen und, bei
-      manuell importierten ETFs, dem Pfad der verwendeten Datei. Sie dient dazu, mehrere Portfolios zu
+      Beträgen, gegebenenfalls Anteilen (mit der letzten Berechnung aus dem NAV), Kennungen und Zielen. Seit
+      Version 1.14.0 enthält sie keine Pfade Ihres PCs: Bei einem manuell importierten ETF steht darin nur,
+      dass die Daten aus einer Datei stammen; auf einem anderen PC sind sie erneut zu importieren. Sie dient dazu, mehrere Portfolios zu
       führen (z. B. „Eigenes“ und „Familie“), oder als Sicherungskopie. Das Fenster schlägt den Ordner
       <i>portfolios</i> vor (wenn Sie das Programm aus dem Microsoft Store installiert haben, den Ordner
       <i>Dokumente</i>: <a href="#dati">Kapitel 42</a>).</li>
@@ -2066,6 +2144,7 @@ zeigt, was Sie von jedem erwarten können.</p>
 <tr><td>Bei „Daten aktualisieren“ auch ETF-Nachrichten abrufen</td><td>Ruft nach jeder erfolgreichen Aktualisierung die Nachrichtenquellen im Hintergrund erneut ab (höchstens alle 2 Stunden), sodass die Schaltfläche <b>ETF-Nachrichten (N)</b> neue Nachrichten zum Portfolio auch ohne Öffnen des Fensters anzeigt (<a href="#notizie">Kapitel 26</a>). Aktiviert; schalten Sie die Option aus, wenn das Programm die Nachrichtenquellen nur beim Öffnen des Fensters kontaktieren soll.</td></tr>
 <tr><td>Sprache / Language</td><td>Sprache von Fenstern, Meldungen, Warnungen, PDF-Bericht, Exporten und Handbuch: Italiano, English, Français, Deutsch oder Español (anfangs die beim ersten Öffnen des Programms oder im Installationsprogramm gewählte, <a href="#lingua-avvio">Kapitel 2</a>). Hier geändert, gilt sie ab dem Neustart des Programms: Nach <b>OK</b> bietet das Programm <b>Jetzt neu starten</b> oder <b>Später</b> an. Die Daten und die gespeicherten Portfolios ändern sich nicht.</td></tr>
 <tr><td>Sprachauswahl bei jedem Start anzeigen</td><td>Mit Häkchen fragt das Programm bei jedem Öffnen nach der Sprache, bevor es das Hauptfenster anzeigt; ohne Häkchen fragt es nur beim ersten Mal (deaktiviert). Es ist dieselbe Option wie <b>Diese Auswahl bei jedem Start anzeigen</b> im Fenster der Sprachauswahl (<a href="#lingua-avvio">Kapitel 2</a>). Sie gilt ab dem nächsten Öffnen; beim Neustart, den das Programm nach einem Sprachwechsel anbietet, erscheint die Auswahl nicht.</td></tr>
+<tr><td>Einmal am Tag nach einer neuen Version suchen</td><td>Mit Häkchen prüft das Programm höchstens einmal am Tag, kurz nach dem Öffnen, ob eine neue Version erschienen ist, und zeigt sie gegebenenfalls im Fenster <b>Neue Version verfügbar</b> an (<a href="#installazione">Kapitel 2</a>). Der Hinweis zur Option lautet: <i>Das Programm fragt GitHub nur nach der Nummer der neuesten Version: Es sendet keine Daten.</i> Aktiviert; schalten Sie die Option aus, wenn das Programm nicht von selbst nachfragen soll: Prüfen können Sie jederzeit mit <i>Hilfe &gt; Nach Updates suchen…</i>. In der Ausgabe aus dem Microsoft Store gibt es diese Option nicht: Updates kommen über den Store.</td></tr>
 </table>
 <p>Die Einstellungen gelten sofort, sobald Sie auf <b>OK</b> klicken (die Sprache ab dem Neustart), und bleiben auch nach dem
 Schließen gespeichert. Die gelbe Schwelle muss größer als die grüne sein: Andernfalls weist eine Meldung
@@ -2368,14 +2447,18 @@ Version (<a href="#installazione">Kapitel 2</a>) muss das nicht tun und startet 
 Programmstart auch die Quellenprüfung, erscheinen die Ergebnisse aus den gespeicherten Daten sofort, und
 die Aktualisierung läuft weiter, während Sie arbeiten.</p>
 <p><b>Kann ich das Programm an eine andere Person weitergeben?</b><br>
-Ja: Es genügt das Installationsprogramm <i>ImieiETF_Setup_1.13.0.exe</i> oder die portable
+Ja: Es genügt das Installationsprogramm <i>ImieiETF_Setup_1.14.0.exe</i> oder die portable
 Datei <i>ImieiETF.exe</i>. Keine der beiden enthält etwas aus Ihren
 Portfolios: Ihre ETFs und Ihre Beträge bleiben ausschließlich im Datenordner Ihres Windows-Benutzerkontos
 (<a href="#dati">Kapitel 42</a>), der nicht weitergegeben werden muss.</p>
 <p><b>Ich habe das Programm zweimal geöffnet.</b><br>
 Verwenden Sie besser jeweils nur ein Fenster: Beide Instanzen nutzen dieselben gespeicherten Daten.</p>
 <p><b>Etwas funktioniert nicht.</b><br>
-Sie können das Problem auf der Projektseite melden; die Meldungen dort sind öffentlich. Geben Sie auf
+Sie können das Problem auf der Projektseite melden; die Meldungen dort sind öffentlich:
+<i>Hilfe &gt; Problem melden…</i> öffnet im Browser die Seite einer neuen Meldung (zum Senden brauchen Sie
+ein kostenloses GitHub-Konto). Für den Ausfall einer Quelle verwenden Sie stattdessen den Link
+<b>Problem melden</b> neben der Warnung, der die nützlichen Angaben bereits einträgt; für ein
+Sicherheitsproblem verwenden Sie die private Meldung (<a href="#avvisi">Kapitel 12</a>). Geben Sie auf
 Englisch oder Italienisch an, welche Version Sie verwenden (Sie finden sie unter
 <i>Hilfe &gt; Über das Programm</i> und unten rechts im Fenster), ob es die installierte, die portable
 oder die Version aus dem Microsoft Store ist, Ihre Windows-Version, die Sprache des Programms und die
@@ -2433,8 +2516,18 @@ bei, auf denen Ihre Beträge zu sehen sind.</p>
       Daten herunterzuladen: Es sendet nur die ISINs der ETFs. Wenn Sie <b>ETF-Nachrichten</b> öffnen, und
       nach <b>Daten aktualisieren</b>, sofern Sie dies nicht in den Einstellungen ausgeschaltet haben, liest
       es außerdem die öffentlichen Feeds der in <a href="#notizie">Kapitel 26</a> aufgeführten Quellen, mit
-      Anfragen, die für alle gleich sind (keine ISIN, kein Betrag). Ihre Beträge, Anteile, Ziele und die
-      Dateien des Brokers verlassen nie den PC.</li>
+      Anfragen, die für alle gleich sind (keine ISIN, kein Betrag). Höchstens einmal am Tag fragt es
+      außerdem bei <b>GitHub</b>, wo das Programm veröffentlicht ist, nur nach der Nummer der neuesten
+      Version (<a href="#installazione">Kapitel 2</a>): Die Anfrage ist für alle gleich und enthält keine
+      Daten (keine ISIN, kein Betrag, kein Portfolio); wie jede Website sieht GitHub die IP-Adresse der
+      Verbindung sowie den technischen Namen und die Version des Programms. Wenn Sie wenige Sekunden nach
+      dem Öffnen bereits den Offlinemodus gewählt haben, wenn Sie das Häkchen in den Einstellungen
+      entfernt haben, und in der Ausgabe aus dem Microsoft Store stellt es diese Anfrage nicht von selbst;
+      dieselbe Anfrage geht hinaus, wenn Sie
+      <i>Hilfe &gt; Nach Updates suchen…</i> verwenden (nicht in der Ausgabe aus dem Microsoft Store).
+      Die mit <b>Problem melden</b> geöffneten Seiten von GitHub öffnen sich in Ihrem
+      Browser, und die Meldung wird nur veröffentlicht, wenn Sie sie senden. Ihre Beträge, Anteile, Ziele
+      und die Dateien des Brokers verlassen nie den PC.</li>
   <li><b>Programm und Daten sind getrennt.</b> Die installierte Version befindet sich unter
       <span class="k">%LOCALAPPDATA%\Programs\ImieiETF</span> (oder unter <i>Programme</i>,
       wenn Sie sie für alle Benutzer installiert haben; wenn Sie sie von einer früheren Version aus

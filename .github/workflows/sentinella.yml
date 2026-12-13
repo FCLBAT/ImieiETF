@@ -1,0 +1,171 @@
+# ImieiETF - sentinella settimanale delle fonti automatiche (dalla 1.14.0).
+#
+# CHE COSA FA
+#   Una volta a settimana prova due ETF (un azionario e un obbligazionario) per ognuno
+#   dei nove emittenti con fonte automatica, con la catena vera del programma
+#   (tools/sentinella.py): riconoscimento dell'ISIN, download, lettura, controlli. Un
+#   emittente che fallisce viene riprovato una volta dopo 15 minuti; se fallisce di nuovo
+#   è «guasto».
+#     * Emittente guasto: apre la segnalazione «Sentinella: <emittente>» con l'etichetta
+#       «sentinella» (creata se manca), oppure aggiunge un commento a quella già aperta.
+#       Mai più di una segnalazione aperta per emittente.
+#     * Emittente di nuovo funzionante: commenta la sua segnalazione aperta e la chiude.
+#   Il rapporto completo è nel riepilogo della corsa (Actions > Sentinella > la corsa).
+#   Prova non affidabile (un errore della sentinella stessa, oppure tutti gli emittenti
+#   guasti insieme: quasi sempre la rete della macchina di GitHub): la corsa finisce con
+#   una croce rossa, GitHub avvisa per posta, nessuna segnalazione viene aperta,
+#   commentata o chiusa. Il rapporto nel riepilogo dice perché.
+#
+# QUANDO PARTE
+#   * Ogni lunedì alle 5:17 (ora UTC). GitHub può partire in ritardo, anche di qualche
+#     ora quando le sue macchine sono molto occupate.
+#   * A mano: Actions > Sentinella > Run workflow. Si possono scegliere alcuni emittenti,
+#     l'attesa prima del nuovo tentativo e se toccare le segnalazioni. Per una prova
+#     veloce: attesa 0 e senza la spunta su «segnalazioni», così una prova senza un vero
+#     secondo tentativo non apre e non chiude segnalazioni vere.
+#   * Mai per i push o le pull request.
+#
+# SE SMETTE DI PARTIRE
+#   In un repository pubblico GitHub spegne i flussi programmati dopo 60 giorni senza
+#   attività nel repository. Per riaccenderlo: Actions > Sentinella > «Enable workflow».
+#
+# Nessuna impostazione da fare: le segnalazioni si scrivono con il token della corsa
+# (permessi qui sotto: lettura del codice, scrittura delle sole segnalazioni).
+
+name: Sentinella
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      emittenti:
+        description: 'Solo questi emittenti, separati da virgole (per esempio: hsbc,vanguard). Vuoto: tutti e nove.'
+        type: string
+        default: ''
+      attesa_minuti:
+        description: 'Minuti di attesa prima del nuovo tentativo per gli emittenti falliti (da 0 a 30)'
+        type: string
+        default: '15'
+      segnalazioni:
+        description: 'Aprire, commentare e chiudere le segnalazioni su GitHub (togli la spunta per una prova veloce)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+# una corsa alla volta: due corse insieme potrebbero aprire due segnalazioni uguali
+concurrency:
+  group: sentinella
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  sentinella:
+    runs-on: windows-latest
+    # repository pubblico: i minuti delle macchine di GitHub sono gratuiti
+    timeout-minutes: 120
+    steps:
+      # Le azioni si indicano con l'impronta del loro codice (accanto, la versione): un'etichetta
+      # come «v7» si può spostare su un altro codice, l'impronta no.
+      - name: Codice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # il token della corsa (che può scrivere le segnalazioni) non resta in .git/config
+          # mentre la prova scarica dai siti degli emittenti
+          persist-credentials: false
+
+      - name: Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Dipendenze (versioni collaudate)
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt -c requirements-versioni.txt
+          if ($LASTEXITCODE -ne 0) { throw "Dipendenze non installate" }
+
+      - name: Prova delle fonti automatiche
+        shell: pwsh
+        # due giri di prova (anche con un sito che risponde piano) e l'attesa fra i due
+        timeout-minutes: 105
+        env:
+          # le scelte della corsa a mano arrivano come variabili, mai dentro il comando
+          EMITTENTI: ${{ inputs.emittenti }}
+          ATTESA_MINUTI: ${{ inputs.attesa_minuti }}
+        run: |
+          # il rapporto va nella cartella temporanea della corsa; la sentinella lo scrive
+          # anche nel riepilogo. Emittenti guasti = codice 0: li gestisce il passo seguente.
+          # Prova non affidabile = codice 1: il passo diventa rosso e quello seguente non parte
+          $cartella = Join-Path $env:RUNNER_TEMP 'sentinella'
+          $argomenti = @('tools/sentinella.py',
+                         '--json', (Join-Path $cartella 'esito.json'),
+                         '--md', (Join-Path $cartella 'esito.md'))
+          if ($env:ATTESA_MINUTI) { $argomenti += @('--attesa-minuti', $env:ATTESA_MINUTI) }
+          if ($env:EMITTENTI) { $argomenti += @('--solo', $env:EMITTENTI) }
+          python @argomenti
+          if ($LASTEXITCODE -ne 0) { throw "Prova non affidabile o non fatta (codice $LASTEXITCODE): nessuna segnalazione toccata. Il perché è nel riepilogo e nelle righe qui sopra" }
+
+      - name: Segnalazioni su GitHub
+        # il lunedì sempre; a mano solo con la spunta su «segnalazioni». success(): mai dopo
+        # una prova non affidabile o non riuscita
+        if: success() && (github.event_name == 'schedule' || inputs.segnalazioni)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CORSA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # testi in UTF-8 fra gh, PowerShell e Python (titoli e messaggi hanno lettere accentate)
+          $utf8 = New-Object Text.UTF8Encoding $false
+          [Console]::OutputEncoding = $utf8
+          $cartella = Join-Path $env:RUNNER_TEMP 'sentinella'
+          # l'etichetta delle segnalazioni della sentinella: si crea solo se manca
+          $etichette = @(gh label list --limit 1000 --json name --jq '.[].name')
+          if ($LASTEXITCODE -ne 0) { throw "Etichette del repository non lette" }
+          if ($etichette -notcontains 'sentinella') {
+            gh label create sentinella --color 'D93F0B' --description 'Fonte automatica guasta, trovata dalla sentinella settimanale'
+            if ($LASTEXITCODE -ne 0) { throw "Etichetta sentinella non creata" }
+          }
+          # le segnalazioni della sentinella ancora aperte
+          $elenco = gh issue list --label sentinella --state open --limit 200 --json 'number,title'
+          if ($LASTEXITCODE -ne 0) { throw "Segnalazioni aperte non lette" }
+          $aperte = Join-Path $cartella 'aperte.json'
+          [IO.File]::WriteAllText($aperte, (@($elenco) -join "`n"), $utf8)
+          # che cosa aprire, commentare o chiudere lo decide tools/sentinella.py; qui si esegue
+          $decisioni = Join-Path $cartella 'segnalazioni'
+          python tools/sentinella.py segnalazioni --esito (Join-Path $cartella 'esito.json') --aperte $aperte --corsa $env:CORSA --cartella $decisioni
+          if ($LASTEXITCODE -ne 0) { throw "Segnalazioni non preparate (codice $LASTEXITCODE)" }
+          $azioni = [IO.File]::ReadAllText((Join-Path $decisioni 'azioni.json'), $utf8)
+          $fatte = 0
+          foreach ($a in ($azioni | ConvertFrom-Json)) {
+            $fatte++
+            $testo = Join-Path $decisioni $a.testo
+            switch ($a.azione) {
+              'apri' {
+                gh issue create --title $a.titolo --body-file $testo --label sentinella
+                if ($LASTEXITCODE -ne 0) { throw "Segnalazione non aperta: $($a.titolo)" }
+                "- Aperta la segnalazione «$($a.titolo)»" >> $env:GITHUB_STEP_SUMMARY
+              }
+              'commenta' {
+                gh issue comment $a.numero --body-file $testo
+                if ($LASTEXITCODE -ne 0) { throw "Commento non aggiunto alla segnalazione #$($a.numero)" }
+                "- Commento aggiunto alla segnalazione #$($a.numero) «$($a.titolo)»" >> $env:GITHUB_STEP_SUMMARY
+              }
+              'chiudi' {
+                gh issue comment $a.numero --body-file $testo
+                if ($LASTEXITCODE -ne 0) { throw "Commento non aggiunto alla segnalazione #$($a.numero)" }
+                gh issue close $a.numero --reason $a.motivo
+                if ($LASTEXITCODE -ne 0) { throw "Segnalazione #$($a.numero) non chiusa" }
+                "- Chiusa la segnalazione #$($a.numero) «$($a.titolo)»" >> $env:GITHUB_STEP_SUMMARY
+              }
+              default { throw "Azione sconosciuta: $($a.azione)" }
+            }
+          }
+          if ($fatte -eq 0) { Write-Host "Nessuna segnalazione da aprire, commentare o chiudere" }

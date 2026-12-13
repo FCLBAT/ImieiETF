@@ -543,6 +543,149 @@ nella lingua del programma, la frase del README: il programma è sviluppato con 
 un assistente di intelligenza artificiale (IA), e ogni versione è provata dall'autore e
 dai test automatici prima di essere pubblicata.
 
+### 2.21 Avviso di versione nuova, «Segnala un problema» e sentinella (dalla 1.14.0)
+
+**L'indirizzo del progetto** è scritto in un solo punto: `REPOSITORY_GITHUB` in
+`app/config.py` (oggi `FCLBAT/ImieiETF`). Da lì vengono la pagina del progetto,
+l'indirizzo dell'API per l'ultima versione e quello di una segnalazione nuova (§ 6); chi
+fa una copia derivata del progetto cambia quella riga.
+
+**Avviso di versione nuova.** Al massimo una volta al giorno, dopo l'apertura della
+finestra principale, il programma chiede a GitHub l'ultima versione pubblicata
+(`releases/latest` dell'API, § 6). La richiesta gira in sottofondo, come gli altri lavori
+(`QThreadPool`), quindi la finestra non aspetta, e passa dal client HTTP del programma
+(`app/networking/http.py`): stesso User-Agent e `robots.txt` letto prima (quello di
+`api.github.com` non esiste, quindi per la RFC 9309 non c'è alcun divieto). Della
+risposta si leggono solo `tag_name` (per esempio «v1.14.0») e `html_url`. Le versioni si
+confrontano come numeri, parte per parte (la 1.14.0 è più recente della 1.9.0); un
+`tag_name` che non è un numero di versione valido non dà alcun avviso.
+
+Se la versione pubblicata è più recente di quella in uso e non è quella saltata, compare
+la finestra «Versione nuova disponibile», con il numero delle due versioni («È
+disponibile ImieiETF … Stai usando la versione …»). La finestra non blocca il resto del
+programma e ha tre pulsanti:
+
+- «Apri la pagina di download» apre nel browser `html_url`, solo se è una pagina del
+  progetto (l'indirizzo comincia con `https://github.com/`, `REPOSITORY_GITHUB` e `/`);
+  altrimenti apre la pagina dell'ultima versione del progetto;
+- «Non ora» chiude la finestra: l'avviso torna alla prima apertura del programma in un altro
+  giorno;
+- «Salta questa versione»: il controllo automatico non la propone più (*Aiuto > Controlla
+  aggiornamenti…* la mostra comunque); una versione ancora più recente sì.
+
+Il programma non scarica e non installa nulla: l'aggiornamento resta quello di sempre
+(installatore sopra la versione vecchia, o il file portatile sostituito).
+
+Le impostazioni stanno con le altre (registro di Windows, o `impostazioni.ini` con
+`ETFPA_DATA_DIR` e nell'edizione dello Store): `aggiornamenti/controlla` (predefinito:
+sì), `aggiornamenti/ultimo_controllo` (la data dell'ultimo controllo automatico, annotata
+quando parte, anche se poi non riesce: al massimo un tentativo al giorno; il controllo dal
+menu non la cambia) e `aggiornamenti/salta_versione`. In Impostazioni la casella
+«Controlla una volta al giorno se c'è una versione nuova» ha la nota «Il programma chiede
+a GitHub solo il numero dell'ultima versione: non invia nessun dato.».
+
+**Quando non parte il controllo automatico:** con la casella spenta; se il programma è
+già in Modalità offline nel momento in cui il controllo dovrebbe partire (una sola volta
+per sessione, pochi secondi dopo l'apertura della finestra, `RITARDO_ALL_AVVIO`): la
+Modalità offline non è un'impostazione salvata, la sceglie chi usa il programma, e
+all'apertura non è attiva; nell'edizione del Microsoft Store (`in_pacchetto_msix()`,
+§ 2.19), dove gli aggiornamenti arrivano dallo Store: lì la casella non c'è e *Aiuto >
+Controlla aggiornamenti…* risponde «In questa edizione gli aggiornamenti arrivano dal
+Microsoft Store.» senza alcuna richiesta in rete; durante l'autodiagnosi
+(`--selftest-gui`) e i test automatici, che non usano la rete.
+
+*Aiuto > Controlla aggiornamenti…* controlla subito, anche se oggi il controllo è già
+stato fatto, e risponde sempre: con la finestra della versione nuova, con «Stai già
+usando l'ultima versione (…).» oppure con «Non è stato possibile controllare se c'è una
+versione nuova. Riprova più tardi.». Il controllo del menu non guarda la casella né la
+Modalità offline: parte anche con la casella spenta e in Modalità offline, perché lo
+chiede chi usa il programma (`ControlloAggiornamenti.dal_menu` in
+`app/gui/aiuto_online.py`).
+
+**«Segnala un problema».** *Aiuto > Segnala un problema…* apre nel browser la pagina di
+una segnalazione nuova del progetto con il modello «Problem / Problema» del repository
+(`issues/new?template=problema.md`). Nel riquadro «Avvisi, dal più grave» della Dashboard
+e nella finestra degli avvisi, accanto agli avvisi che indicano un guasto di una fonte
+automatica (download non riuscito, file della fonte non leggibile o non valido, fonte che
+risponde con un errore), e solo a quelli, c'è il collegamento «Segnala un problema». Non
+c'è per gli emittenti con il solo import manuale, per gli ISIN senza fonte automatica,
+per i dati soltanto vecchi, per le chiusure e fusioni, per gli avvisi informativi, dopo la
+Modalità offline, per gli errori del programma o del PC (errore imprevisto o inatteso,
+permessi, disco), per i prodotti senza una composizione da scaricare (ETC Invesco a
+sottostante fisico) e per i problemi di collegamento che possono dipendere dal PC (errore
+di rete, fonte troppo lenta, robots.txt non raggiungibile: `_COLLEGAMENTO` in
+`app/analytics/controllo.py`; le altre esclusioni sono in `_NON_GUASTI`).
+
+Il collegamento apre la pagina `issues/new` del progetto con titolo e testo già scritti,
+brevi, nella lingua del programma:
+
+- titolo: l'emittente e l'ISIN seguiti da «: problema con la fonte»;
+- testo: in cima, fra i segni di commento `<!-- -->` (la vede chi scrive, nella pagina
+  pubblicata non compare), la frase «Prima di inviare controlla il testo: la segnalazione è
+  pubblica.»; poi la versione del programma, l'emittente, l'ISIN, il testo dell'avviso e la
+  data.
+
+Mai importi, altri ISIN, nomi di file o percorsi del PC. L'indirizzo è costruito con
+`urllib.parse` e resta di lunghezza contenuta. Il programma non invia nulla: apre solo il
+browser. La segnalazione la invia chi la vede, dopo averla controllata, con un account
+GitHub gratuito, ed è pubblica. Il testo precompilato viaggia nell'indirizzo della
+pagina: GitHub lo riceve quando la pagina si apre, ma diventa pubblico solo se la
+segnalazione viene inviata.
+
+**Sentinella settimanale** (`tools/sentinella.py` e il flusso
+`.github/workflows/sentinella.yml`, nome «Sentinella»). Gira su GitHub Actions una volta
+alla settimana, il lunedì, e quando la si avvia a mano. Per ognuno dei nove emittenti
+automatici (iShares, Amundi, SPDR, HSBC, Vanguard, J.P. Morgan, Franklin Templeton, VanEck,
+Invesco) prova 2 ETF: uno azionario e uno obbligazionario dove l'emittente ne ha,
+altrimenti due azionari di tipo diverso. Gli ISIN sono scelti fra quelli già presenti nel
+progetto 1.13.0 (portafoglio dimostrativo e inventario dei cataloghi; per J.P. Morgan,
+Franklin Templeton, VanEck e Invesco, che lì non ci sono, quelli già provati da
+`tools/verifica_end_to_end.py` e dai test), preferendo gli ETF più diffusi
+dell'emittente: nessun ISIN nuovo. La catena è quella vera del programma, come nella prova
+delle fonti (`tools/live_check.py`): l'ISIN riconosciuto dal suo emittente, download,
+lettura, controlli, con il client HTTP del programma (robots.txt, User-Agent, pause). Un
+emittente che fallisce viene riprovato una volta dopo 15 minuti (opzione dello
+strumento), nella stessa corsa: è «guasto» solo se fallisce due volte di fila, così un
+errore di rete passeggero non apre segnalazioni. Il rapporto, in JSON e in Markdown,
+compare anche nel riepilogo della corsa (`$GITHUB_STEP_SUMMARY`) e non contiene dati
+personali.
+
+Per ogni emittente guasto il flusso cerca una segnalazione aperta con l'etichetta
+`sentinella` e il titolo «Sentinella: » seguito dal nome dell'emittente: se c'è aggiunge
+un commento, altrimenti la apre (e crea l'etichetta se manca). Per ogni emittente tornato
+a funzionare che ha una segnalazione aperta, la commenta e la chiude. Mai più di una
+segnalazione aperta per emittente. Il testo è in italiano, con l'esito, l'ISIN provato,
+l'errore e il collegamento alla corsa, e ricorda che, se nel programma sul PC lo stesso
+ETF si aggiorna senza problemi, può essere un falso allarme: i siti a volte bloccano i
+server di GitHub. Il flusso ha solo i permessi `contents: read` e `issues: write`, gira
+sui server di GitHub e non tocca i dati di nessun utente.
+
+**Prova non affidabile.** Se la sentinella stessa ha un errore, oppure se tutti gli
+emittenti provati (quando sono almeno tre) risultano guasti insieme, quasi sempre per la
+rete della macchina di GitHub e non per i siti, lo strumento esce con il codice 1: il
+passo della prova diventa rosso, GitHub manda la mail della corsa fallita, il passo delle
+segnalazioni non parte e nessuna segnalazione viene aperta, commentata o chiusa; il
+riepilogo dice perché. Quando la prova è affidabile la corsa resta verde anche con uno o
+più emittenti guasti: lo dicono il riepilogo e le segnalazioni.
+
+**Tempi e corsa a mano.** Di solito la corsa dura pochi minuti, fino a circa mezz'ora se
+un emittente va riprovato dopo 15 minuti; il flusso ha un tempo massimo di 2 ore (105
+minuti per il passo della prova). GitHub può far partire la corsa del lunedì in ritardo,
+anche di qualche ora. La corsa a mano (*Actions > Sentinella > Run workflow*) ha tre
+caselle: `emittenti` (solo alcuni; vuota: tutti e nove), `attesa_minuti` (l'attesa prima
+del nuovo tentativo, da 0 a 30) e `segnalazioni` (con la spunta, il valore predefinito,
+apre, commenta e chiude le segnalazioni come la corsa del lunedì; senza la spunta è una
+prova veloce che non le tocca).
+
+GitHub spegne i flussi programmati di un repository pubblico dopo 60 giorni senza
+attività: la sentinella si riattiva da *Actions > Sentinella > Enable workflow*.
+
+**Che cosa la sentinella non vede.** Prova 2 ETF per emittente: un guasto che riguarda
+solo fondi diversi dai due provati, o un tipo di fondo che non prova, lo scopre chi lo usa,
+che può segnalarlo con «Segnala un problema». Non prova nemmeno la scelta dell'emittente a
+partire dall'ISIN: chiama direttamente l'emittente atteso, quindi un guasto in quel passo
+del programma non lo vede. Gli emittenti con il solo import manuale non li prova.
+
 ---
 
 ## 3. Le colonne di confronto con l'emittente
@@ -706,6 +849,13 @@ portano il nome del programma; presentarsi in un altro modo per superare un
 rifiuto non è corretto verso il sito, quindi dalla 1.11.0 UBS non si interroga
 più.
 
+**Chiedere solo ciò che serve.** Agli emittenti arriva l'ISIN del fondo, mai importi o
+portafoglio. Dalla 1.14.0 il programma si collega anche a GitHub, da solo al massimo una
+volta al giorno e quando lo si chiede dal menu Aiuto, per il solo numero dell'ultima
+versione (§ 2.21): la richiesta passa dallo stesso
+client, con lo stesso User-Agent e il controllo del `robots.txt`, e non porta con sé
+nessun dato. «Segnala un problema» invece non si collega: apre il browser.
+
 **Niente aggiramento di protezioni.** Dove una fonte respinge i client
 automatici, l'ETF va in import manuale e viene detto.
 
@@ -764,6 +914,12 @@ J.P. Morgan https://am.jpmorgan.com/FundsMarketingHandler/product-data
 
 BCE        https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
            https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml
+
+GitHub     https://api.github.com/repos/FCLBAT/ImieiETF/releases/latest
+                            (numero dell'ultima versione, dalla 1.14.0; il progetto
+                             è REPOSITORY_GITHUB in app/config.py)
+           pagina issues/new del progetto     (segnalazione nuova: solo aperta
+                                               nel browser, mai scaricata)
 ```
 
 ---
@@ -794,6 +950,8 @@ BCE        https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
 - Non dà consigli di investimento, non ordina, non valuta.
 - Non esegue JavaScript: quello che un sito costruisce solo nel browser resta
   fuori portata, e viene detto invece che approssimato.
+- Non si aggiorna da solo: dalla 1.14.0 avvisa quando c'è una versione nuova e, se lo si
+  chiede, apre la pagina di download nel browser (§ 2.21).
 
 I limiti in dettaglio, con le misure che li accompagnano, sono in
 `docs/LIMITAZIONI.md`.

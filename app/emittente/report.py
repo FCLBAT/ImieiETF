@@ -5,6 +5,7 @@ from datetime import date
 from app.analytics.normalization import paese_it, settore_it
 from app.i18n import N_
 from app.utils.formato import data, data_breve, data_ora, percentuale
+from app.utils.parsing import e_indirizzo_web
 
 #: Errore registrato quando l'emittente non pubblica una ripartizione leggibile
 #: (frammento cercato nel testo salvato: non è un testo da mostrare).
@@ -114,8 +115,9 @@ def render_published(reports, stati: dict | None = None, nomi: dict | None = Non
                                 "un controllo recente non rende più recenti i pesi.")) + "</p>")
         for note in report.note:
             parts.append(f"<p>{escape(t(note))}</p>")
-        parts.append(f'<p><a href="{escape(report.fonte_url, quote=True)}">'
-                     + t(N_("Fonte ufficiale")) + "</a></p>")
+        if e_indirizzo_web(report.fonte_url):
+            parts.append(f'<p><a href="{escape(report.fonte_url, quote=True)}">'
+                         + t(N_("Fonte ufficiale")) + "</a></p>")
         for label, values, formatter in (
             (_COMPONENTI, report.componenti, lambda x: x),
             (N_("Paesi"), report.paesi, paese_it), (N_("Settori"), report.settori, settore_it)):

@@ -37,6 +37,7 @@ from app.config import APP_VERSION, NOME_PROGRAMMA
 from app.exporters.dati_report import (
     DIMENSIONI_OBBLIGAZIONARIE, DatiReport, nome_breve as _nome_breve,
 )
+from app.exporters.celle import senza_cartelle
 from app.i18n import N_, tr, tr_testo, trn
 from app.utils.formato import accenti, data, data_ora, importo, numero, percentuale
 
@@ -101,7 +102,7 @@ def _font() -> tuple[str, str, str]:
 
 def _pulisci(testo) -> str:
     """Testo sicuro per i Paragraph (e per i font standard, se in uso)."""
-    t = accenti("" if testo is None else str(testo))
+    t = senza_cartelle(accenti("" if testo is None else str(testo)))
     if _font()[0] == "Helvetica":
         t = t.encode("cp1252", "replace").decode("cp1252")
     return t

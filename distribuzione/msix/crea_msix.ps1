@@ -23,7 +23,7 @@
   Add-AppxPackage -Register <cartella indicata dallo script>\AppxManifest.xml
 
 .EXAMPLE
-  ./distribuzione/msix/crea_msix.ps1 -Cartella cartella/ImieiETF -Versione 1.13.0 `
+  ./distribuzione/msix/crea_msix.ps1 -Cartella cartella/ImieiETF -Versione 1.14.0 `
       -IdentityName 12345Nome.ImieiETF -Publisher "CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" `
       -PublisherDisplayName "Nome editore" -Uscita msix
 
@@ -51,7 +51,7 @@ $icona = Join-Path $radice 'resources\app.ico'
 
 # --- controlli -------------------------------------------------------------------
 if ($Versione -notmatch '^\d+\.\d+\.\d+$') {
-    throw "Versione '$Versione' non valida: serve x.y.z (per esempio 1.13.0)"
+    throw "Versione '$Versione' non valida: serve x.y.z (per esempio 1.14.0)"
 }
 # Lo Store vuole 4 numeri con l'ultimo a 0 (lo riserva a se').
 $versione4 = "$Versione.0"

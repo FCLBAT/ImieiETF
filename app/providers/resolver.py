@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import PureWindowsPath
 
 from app.data_quality.validation import is_suspicious_vs_cache, validate_snapshot
 from app.database.store import Store
@@ -428,6 +429,13 @@ class Resolver:
             snap = ManualProvider.import_file(isin, path, header_row=header_row,
                                               mapping=mapping, holdings_date=holdings_date,
                                               meta=self.store.get_metadata(isin))
+        except OSError as exc:
+            # il messaggio di Windows contiene tutto il percorso del file: basta il nome
+            return RefreshOutcome(isin, self.store.get_metadata(isin), None,
+                                  FetchStatus.FAILED,
+                                  N_("Import manuale fallito: {errore}").format(
+                                      errore=f"{exc.strerror or type(exc).__name__} "
+                                             f"({PureWindowsPath(path).name})"))
         except Exception as exc:
             return RefreshOutcome(isin, self.store.get_metadata(isin), None,
                                   FetchStatus.FAILED,

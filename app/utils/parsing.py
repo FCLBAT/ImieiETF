@@ -302,6 +302,12 @@ def parse_date(value) -> date | None:
     return None
 
 
+def e_indirizzo_web(url) -> bool:
+    """Vero se `url` è un indirizzo http(s): solo questi diventano collegamenti da aprire
+    (dalla 1.14.0; un indirizzo letto da una fonte può essere scritto in qualsiasi modo)."""
+    return bool(url) and str(url).strip().lower().startswith(("https://", "http://"))
+
+
 ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 
 

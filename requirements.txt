@@ -14,8 +14,12 @@ PySide6-Essentials>=6.5,<7  # GUI (QtCore, QtGui, QtWidgets, QtSvg, QtTest). Dal
 # --- Rete ---
 requests>=2.31            # client HTTP; retry/backoff/rate-limit sono in
                           # app/networking/http.py
-certifi>=2023.7           # bundle certificati CA: indispensabile perche' le
-                          # richieste HTTPS funzionino anche dentro l'EXE
+certifi>=2026.10.19       # bundle certificati CA: indispensabile perche' le
+                          # richieste HTTPS funzionino anche dentro l'EXE. Dalla
+                          # 2026.10.19 non contiene piu' un'autorita' compromessa
+                          # (CVE-2026-144304)
+urllib3>=2.8              # la usa requests: dalla 2.8.0 sono corretti tre difetti di
+                          # sicurezza (CVE-2026-97687, -97688, -97689)
 
 # --- Dati ---
 openpyxl>=3.1             # lettura XLSX degli emittenti e scrittura dell'export

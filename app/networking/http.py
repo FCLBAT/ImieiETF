@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
@@ -167,6 +167,42 @@ class RateLimiter:
             time.sleep(attesa)
 
 
+def _senza_credenziali(richiesta):
+    """Nessun nome utente e nessuna password, per nessun sito (vedi SessioneSicura)."""
+    return richiesta
+
+
+class SessioneSicura(requests.Session):
+    """Sessione di requests più prudente (dalla 1.14.0).
+
+    * Niente credenziali del PC: da sola la libreria cerca nome utente e password per ogni
+      sito nel file .netrc dell'utente (lo usano git, curl e altri programmi) e li manda
+      senza dirlo. Qui quel file non si usa mai, nemmeno dopo un rinvio.
+    * Mai da HTTPS a HTTP: se un sito rinvia a un indirizzo http:// si chiede lo stesso
+      indirizzo in https://. Il proxy impostato in Windows continua a valere.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.auth = _senza_credenziali
+
+    def rebuild_auth(self, prepared_request, response) -> None:
+        intestazioni = prepared_request.headers
+        if ("Authorization" in intestazioni
+                and self.should_strip_auth(response.request.url, prepared_request.url)):
+            del intestazioni["Authorization"]
+
+    def get_redirect_target(self, resp):
+        meta = super().get_redirect_target(resp)
+        if not meta or urlsplit(resp.url).scheme.lower() != "https":
+            return meta
+        parti = urlsplit(urljoin(resp.url, meta))
+        if parti.scheme.lower() != "http":
+            return meta
+        return parti._replace(scheme="https",
+                              netloc=parti.netloc.removesuffix(":80")).geturl()
+
+
 class HttpClient:
     """Sessione riutilizzabile, thread-safe a livello di rate limiting.
 
@@ -178,7 +214,7 @@ class HttpClient:
     def __init__(self, *, user_agent: str | None = None, timeout: float | None = None,
                  retries: int | None = None, rate_limit: float | None = None,
                  rispetta_robots: bool = True):
-        self.session = requests.Session()
+        self.session = SessioneSicura()
         self.user_agent = user_agent or SETTINGS.user_agent
         self.timeout = timeout or SETTINGS.http_timeout
         self.retries = retries if retries is not None else SETTINGS.http_retries
@@ -208,11 +244,14 @@ class HttpClient:
         """Testo del robots.txt; None se il sito non lo pubblica (4xx).
 
         429 (troppe richieste) vale come sito non raggiungibile, non come
-        robots.txt assente: il sito chiede di rallentare, non dà il permesso."""
+        robots.txt assente: il sito chiede di rallentare, non dà il permesso.
+
+        Attesa: 20 secondi, o meno se il client ne ha una più breve (dalla 1.14.0: il
+        controllo della versione nuova, app/aggiornamenti.py)."""
         from app.networking.robots import DIMENSIONE_MASSIMA, RobotsNonRaggiungibile
         host = urlsplit(url).netloc
         try:
-            r = self.request("GET", url, retries=0, timeout=20, robots=False)
+            r = self.request("GET", url, retries=0, timeout=min(20, self.timeout), robots=False)
         except HttpError as exc:
             if exc.status is not None and 400 <= exc.status < 500 and exc.status != 429:
                 return None

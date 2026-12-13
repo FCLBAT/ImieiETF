@@ -1,12 +1,12 @@
 # Risultati dei test automatici
 
-Eseguiti il 09/12/2026 su ImieiETF 1.13.0 con `python -m pytest tests/unit` (Windows, Python 3.12, versioni fissate in requirements-versioni.txt), in 215 secondi, con una cartella dati temporanea (ETFPA_DATA_DIR) e senza rete: i test usano file reali degli emittenti salvati in tests/fixtures, non le fonti online.
+Eseguiti il 13/12/2026 su ImieiETF 1.14.0 con `python -m pytest tests/unit` (Windows, Python 3.12, versioni fissate in requirements-versioni.txt), in 306 secondi, con una cartella dati temporanea (ETFPA_DATA_DIR) e senza rete: i test usano file reali degli emittenti salvati in tests/fixtures, non le fonti online.
 
-**Totale: 1839 test - superati 1839, falliti 0, saltati 0.**
+**Totale: 2340 test - superati 2340, falliti 0, saltati 0.**
 
-Seconda esecuzione, come nel repository pubblico: sulla copia del progetto creata da `tools/prepara_repository.py` (la stessa che si pubblica su GitHub), quindi senza `tests/fixtures`, senza i documenti degli emittenti in `docs` (`_factsheet_*.pdf`, `_raw_*.json`) e senza le istruzioni per chi pubblica: 1839 test (alcune prove si ripetono per ogni file presente), **1431 superati, 0 falliti, 408 saltati** in 117 secondi. I test che hanno bisogno dei file esclusi sono saltati con il motivo scritto (regola in `tests/conftest.py`), nessuno risulta fallito.
+Seconda esecuzione, come nel repository pubblico: sulla copia del progetto creata da `tools/prepara_repository.py` (la stessa che si pubblica su GitHub), quindi senza `tests/fixtures`, senza i documenti degli emittenti in `docs` (`_factsheet_*.pdf`, `_raw_*.json`) e senza le istruzioni per chi pubblica: 2340 test (alcune prove si ripetono per ogni file presente), **1905 superati, 0 falliti, 435 saltati** in 94 secondi. I test che hanno bisogno dei file esclusi sono saltati con il motivo scritto (regola in `tests/conftest.py`), nessuno risulta fallito.
 
-| File di test | Superati | Falliti | Saltati | Che cosa verifica (file nuovi o cambiati dalla 1.7.0 alla 1.13.0) |
+| File di test | Superati | Falliti | Saltati | Che cosa verifica (file nuovi o cambiati dalla 1.7.0 alla 1.14.0) |
 |---|---:|---:|---:|---|
 | test_anagrafica | 17 | 0 | 0 |  |
 | test_analytics | 38 | 0 | 0 |  |
@@ -26,12 +26,12 @@ Seconda esecuzione, come nel repository pubblico: sulla copia del progetto creat
 | test_freschezza_indice | 5 | 0 | 0 |  |
 | test_gui_1_6_0 | 19 | 0 | 0 | 1.6.0 con la finestra vera: dettaglio dell'ETF, filtri, contributi, grafici, Confronta ETF (dalla 1.10.0 il test attende la fine del controllo automatico delle pubblicazioni DWS/MSCI, come l'utente), catalogo |
 | test_gui_offscreen | 21 | 0 | 0 |  |
-| test_guida_completa | 63 | 0 | 0 | la guida corrisponde al programma (pulsanti, tasti, schede, colonne, avvisi, fogli Excel, file CSV, immagini, rimandi fra capitoli); 1.9.0: impostazione della lingua |
+| test_guida_completa | 65 | 0 | 0 | la guida corrisponde al programma (pulsanti, tasti, schede, colonne, avvisi, fogli Excel, file CSV, immagini, rimandi fra capitoli); 1.9.0: impostazione della lingua |
 | test_i18n | 20 | 0 | 0 | 1.9.0: lingua dell'interfaccia - italiano invariato, traduzioni con valori, plurali, testi che arrivano dagli altri moduli (modelli, frasi, etichette, punteggiatura, numeri e date rilocalizzati), parole con più significati, lingua iniziale da Windows, numeri, date e importi nelle cinque lingue |
 | test_import_manuale | 15 | 0 | 0 |  |
 | test_invesco | 23 | 0 | 0 |  |
 | test_ishares_locale | 31 | 0 | 0 |  |
-| test_kit_distribuzione | 44 | 0 | 0 | dalla 1.11.0: kit di firma e Store - licenza (MIT dalla 1.12.0), frase richiesta da SignPath Foundation, configurazioni SignPath coerenti con nome e versione degli eseguibili e con il flusso di GitHub, manifest MSIX, loghi, nessun dato personale nei file del kit; 1.12.0: flusso di GitHub rivisto, note di rilascio, nessun file .pyc lasciato |
+| test_kit_distribuzione | 45 | 0 | 0 | dalla 1.11.0: kit di firma e Store - licenza (MIT dalla 1.12.0), frase richiesta da SignPath Foundation, configurazioni SignPath coerenti con nome e versione degli eseguibili e con il flusso di GitHub, manifest MSIX, loghi, nessun dato personale nei file del kit; 1.12.0: flusso di GitHub rivisto, note di rilascio, nessun file .pyc lasciato |
 | test_modifica_e_pulsante_dettagli | 28 | 0 | 0 |  |
 | test_msci_gui | 4 | 0 | 0 |  |
 | test_msci_updates | 17 | 0 | 0 | dalla 1.11.0: Xtrackers non scarica più le ripartizioni pubblicate |
@@ -66,6 +66,12 @@ Seconda esecuzione, come nel repository pubblico: sulla copia del progetto creat
 | test_versione_1_13_0_guide | 35 | 0 | 0 | 1.13.0: guide nelle cinque lingue con il nome nuovo, novità della 1.13.0, icone uguali a quelle dell'installatore, cartella dei dati |
 | test_versione_1_13_0_installatore | 13 | 0 | 0 | 1.13.0: installatore e flusso di GitHub con il nome nuovo, identificativo, registro e cartella dei dati invariati, eseguibile e icone col nome di prima tolti dall'aggiornamento |
 | test_versione_1_13_0_store | 14 | 0 | 0 | 1.13.0: schede dello Store e istruzioni per pubblicare con il nome nuovo, nome deciso nell'indice, controllo gratuito del nome |
+| test_versione_1_14_0 | 226 | 0 | 0 | 1.14.0: avviso di versione nuova (una volta al giorno, solo il numero dell'ultima versione chiesto a GitHub, non in modalità offline né nell'edizione dello Store, versione saltata, pagina aperta solo sul sito del progetto), «Segnala un problema» (menu e avvisi di guasto, testo senza importi), traduzioni, autodiagnosi |
+| test_versione_1_14_0_documenti | 20 | 0 | 0 | 1.14.0: CHANGELOG, informativa sulla privacy (richiesta a GitHub), README e documenti tecnici con le novità |
+| test_versione_1_14_0_guide | 39 | 0 | 0 | 1.14.0: guide nelle cinque lingue con le novità, i menu, la casella delle Impostazioni e la segnalazione pubblica |
+| test_versione_1_14_0_sentinella | 59 | 0 | 0 | 1.14.0: sentinella settimanale - 2 ETF per emittente automatico, nuovo tentativo prima del guasto, segnalazioni aperte, commentate e chiuse senza doppioni, flusso con permessi minimi |
+| test_versione_1_14_0_sicurezza | 127 | 0 | 0 | 1.14.0: revisione di sicurezza - testi arrivati da fuori mai mostrati come pagine web, indirizzi aperti solo se http o https, XML con entità o codifiche insolite e parti insolite dei file Excel rifiutati, portafoglio ricevuto da altri che non apre file né percorsi di rete, nessuna cartella del PC nei file esportati e salvati, azioni di GitHub fissate a una versione precisa |
+| test_versione_1_14_0_store | 27 | 0 | 0 | 1.14.0: schede dello Store (novità senza l'avviso di versione nuova, che nello Store non c'è) e istruzioni sulla sentinella |
 | test_versione_1_2_1 | 25 | 0 | 0 |  |
 | test_versione_1_3_3_ripiego | 19 | 0 | 0 |  |
 | test_versione_1_4_0 | 53 | 0 | 0 |  |

@@ -22,6 +22,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
+from app.gui.testo_sicuro import semplice
 from app.i18n import tr, tr_testo
 from app.utils.formato import importo, numero, percentuale
 
@@ -211,7 +212,7 @@ class MappaMondo(QWidget):
             from app.analytics.normalization import PAESI_IT
             nome = next((PAESI_IT.get(c, c) for c, i in _iso_per_nome().items() if i == iso), iso)
             testo = tr("{paese}: nessuna esposizione", paese=tr_testo(nome))
-        QToolTip.showText(event.globalPosition().toPoint(), testo, self)
+        QToolTip.showText(event.globalPosition().toPoint(), semplice(testo), self)
 
 
 def _iso_per_nome() -> dict[str, str]:

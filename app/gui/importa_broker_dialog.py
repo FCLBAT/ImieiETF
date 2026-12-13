@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.gui.dialogs import italiano
+from app.gui.testo_sicuro import semplice
 from app.importazione.broker import (
     ETICHETTE, FileNonLeggibile, broker_riconosciuto, estrai_righe, leggi_file,
     numeri_ambigui, proponi_mappatura, trova_intestazione, unisci_doppioni,
@@ -145,7 +146,7 @@ class ImportaBrokerDialog(QDialog):
         try:
             righe, formato = leggi_file(percorso)
         except (FileNonLeggibile, OSError) as exc:
-            QMessageBox.warning(self, tr("File non leggibile"), tr_testo(str(exc)))
+            QMessageBox.warning(self, tr("File non leggibile"), semplice(tr_testo(str(exc))))
             return False
         if not righe:
             QMessageBox.warning(self, tr("File vuoto"), tr("Il file non contiene righe."))

@@ -20,11 +20,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter, QTableView,
-    QTabWidget, QTextBrowser, QVBoxLayout, QWidget,
+    QTabWidget, QVBoxLayout, QWidget,
 )
 
 from app.gui.charts import HBarChart
 from app.gui.models import Column, ObjectTableModel
+from app.gui.testo_sicuro import PaginaSicura
 from app.i18n import tr, tr_testo, trc, trn
 from app.utils import formato
 from app.utils.formato import importo, numero, percentuale
@@ -520,7 +521,7 @@ class Schede150:
         self.var_head.setTextFormat(Qt.TextFormat.RichText)
         v.addWidget(self.var_head)
         self.var_tabs = QTabWidget()
-        self.var_portafoglio = QTextBrowser()
+        self.var_portafoglio = PaginaSicura()
         self.var_tabs.addTab(self.var_portafoglio, tr("Nel portafoglio"))
         pagina = QWidget()
         pl = QVBoxLayout(pagina)
@@ -542,7 +543,7 @@ class Schede150:
         self.var_etf_view.setModel(self.var_etf_model)
         self._setup_table(self.var_etf_view, stretch_col=0)
         self.var_etf_view.clicked.connect(self._mostra_variazione_etf)
-        self.var_etf_dettaglio = QTextBrowser()
+        self.var_etf_dettaglio = PaginaSicura()
         sp = QSplitter(Qt.Orientation.Vertical)
         sp.addWidget(self.var_etf_view)
         sp.addWidget(self.var_etf_dettaglio)

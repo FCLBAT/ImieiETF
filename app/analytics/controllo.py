@@ -119,6 +119,19 @@ NOMI_PRIORITA = {
 
 
 @dataclass
+class GuastoFonte:
+    """Dalla 1.14.0: l'avviso dice che la fonte automatica di un emittente si è guastata
+    (download non riuscito, file non valido, fonte che risponde con errore). Accanto a
+    questi avvisi, e solo a questi, l'interfaccia mostra «Segnala un problema»
+    (app/segnalazione.py)."""
+
+    #: nome dell'emittente, come lo mostra il programma (es. «iShares / BlackRock»)
+    emittente: str
+    #: il messaggio della fonte, SENZA importi (testo in italiano, si traduce quando si usa)
+    dettaglio: str = ""
+
+
+@dataclass
 class Avviso:
     priorita: Priorita
     titolo: str
@@ -131,6 +144,11 @@ class Avviso:
     #: Dalla 1.10.0: testo citato così com'è, MAI tradotto (titoli delle notizie,
     #: nella lingua della fonte); va mostrato dopo il dettaglio (dettaglio_tradotto).
     citazione: str = ""
+    #: Dalla 1.14.0: il tipo dell'avviso (le chiavi di AZIONI e CATEGORIE, es. "errore").
+    tipo: str = ""
+    #: Dalla 1.14.0: presente solo se l'avviso indica un guasto di una fonte automatica
+    #: (vedi guasto_della_fonte).
+    guasto: GuastoFonte | None = None
 
 
 def dettaglio_tradotto(a: "Avviso") -> str:
@@ -221,7 +239,83 @@ CATEGORIE = {
 def _avviso(tipo: str, priorita: "Priorita", titolo: str, dettaglio: str = "",
             isin: str | None = None) -> "Avviso":
     return Avviso(priorita, titolo, dettaglio, isin,
-                  azione=AZIONI.get(tipo, ""), categoria=CATEGORIE.get(tipo, ""))
+                  azione=AZIONI.get(tipo, ""), categoria=CATEGORIE.get(tipo, ""), tipo=tipo)
+
+
+# ------------------------------------------------ guasti delle fonti (dalla 1.14.0)
+#: Avvisi che POSSONO indicare un guasto della fonte: dati non disponibili (download o file
+#: non riusciti) e fonte non raggiunta (dati vecchi mostrati dalla cache). Mai gli altri:
+#: nessuna fonte automatica, dati semplicemente vecchi o in ritardo, chiusure e fusioni,
+#: avvisi informativi.
+TIPI_GUASTO = ("errore", "non_raggiunta")
+
+#: Messaggi (in italiano, come li scrive il programma) che NON sono un guasto della fonte,
+#: anche dentro quei due tipi: l'ISIN non è riconosciuto da nessuna fonte automatica, è
+#: sbagliato, i dati vengono dalla cache per scelta (Modalità offline) o non sono mai stati
+#: scaricati, l'import manuale non è riuscito, o un errore del programma e non della fonte
+#: (anche «errore inatteso» di app/providers/base.py e gli errori del PC, «[WinError 5]
+#: Accesso negato», «[Errno 28] No space left on device»: disco, permessi, antivirus), o un
+#: prodotto che non ha una composizione da scaricare (ETC Invesco a sottostante fisico).
+_NON_GUASTI = (
+    "Nessun emittente con fonte automatica",
+    "Nessuna fonte automatica",
+    "ISIN non valido",
+    "Modalità offline",
+    "Nessun dato salvato per questo ETF",
+    "errore imprevisto",
+    "errore inatteso",
+    "[WinError",
+    "[Errno",
+    "simulazione interrotta",
+    "Import manuale fallito",
+    "File importato ma sospetto",
+    "dell'import manuale",
+    "Prodotto Invesco a sottostante fisico",
+)
+#: Problemi di collegamento: possono dipendere dalla connessione del PC e non dalla fonte
+#: (rete assente, fonte lenta, robots.txt non raggiungibile). Prudenza: niente
+#: segnalazione; la sentinella settimanale controlla comunque ogni emittente.
+_COLLEGAMENTO = (
+    "Errore di rete",
+    "Richiesta fallita",
+    "non è raggiungibile",
+    "troppo lenta",
+)
+
+
+def emittenti_automatici() -> frozenset[str]:
+    """I nomi degli emittenti con una fonte automatica (come li mostra il programma):
+    quelli del registro, meno quelli che consentono solo l'import manuale."""
+    from app.providers.registry import PROVIDER_CLASSES
+    return frozenset(c.display_name for c in PROVIDER_CLASSES
+                     if getattr(c, "solo_import_manuale", False) is not True)
+
+
+def guasto_della_fonte(rep, stato: "Stato", *, offline: bool = False) -> GuastoFonte | None:
+    """Dalla 1.14.0: l'avviso di questo ETF indica un guasto della sua fonte automatica?
+
+    Scelta prudente: sì solo se tutte queste cose sono vere:
+
+    * lo stato è «Errore» (dati non disponibili) o «Fonte non raggiunta» (cache mostrata);
+    * l'ultimo aggiornamento è stato tentato davvero online (non in Modalità offline) ed è
+      fallito (download fallito, file sospetto o illeggibile, risposta di errore);
+    * l'ETF è di uno degli emittenti con fonte automatica (non UBS, WisdomTree,
+      Xtrackers, import manuale);
+    * il messaggio non dice che l'ISIN non ha una fonte automatica, che è un ISIN non
+      valido, che si usa la cache per scelta, o un problema di collegamento che può
+      dipendere dal PC (rete assente, fonte lenta).
+    """
+    if offline or stato not in (Stato.ERRORE, Stato.NON_RAGGIUNTA):
+        return None
+    if rep.status not in (FetchStatus.FAILED, FetchStatus.SUSPECT, FetchStatus.CACHED_STALE):
+        return None
+    emittente = (rep.provider or "").strip()
+    if emittente not in emittenti_automatici():
+        return None
+    messaggio = (rep.message or "").strip()
+    if any(x in messaggio for x in _NON_GUASTI + _COLLEGAMENTO):
+        return None
+    return GuastoFonte(emittente=emittente, dettaglio=messaggio)
 
 
 @dataclass
@@ -439,6 +533,8 @@ def riepiloga(result, *, today: date | None = None, now: datetime | None = None,
                                    N_("{importo} non analizzati. {dettaglio}").format(
                                        importo=_eur(rep.amount, cur), dettaglio=s.dettaglio),
                                    s.isin))
+            # dalla 1.14.0: «Segnala un problema» accanto ai soli guasti della fonte
+            r.avvisi[-1].guasto = guasto_della_fonte(rep, s.stato, offline=offline)
         elif s.stato == Stato.VECCHIO:
             r.avvisi.append(_avviso("vecchio_manuale" if manuale else "vecchio",
                                     Priorita.ALTO, N_("{nome}: dati vecchi").format(nome=nome),
@@ -447,6 +543,7 @@ def riepiloga(result, *, today: date | None = None, now: datetime | None = None,
             r.avvisi.append(_avviso("non_raggiunta", Priorita.ALTO,
                                     N_("{nome}: fonte non raggiunta").format(nome=nome),
                                    s.dettaglio, s.isin))
+            r.avvisi[-1].guasto = guasto_della_fonte(rep, s.stato, offline=offline)
         elif s.stato == Stato.IN_RITARDO:
             r.avvisi.append(_avviso("vecchio_manuale" if manuale else "in_ritardo",
                                     Priorita.MEDIO,

@@ -8,6 +8,11 @@ fra loro e con il programma (nome e versione nei dati dell'eseguibile, che
 SignPath Foundation confronta con la configurazione), anche quando cambia la
 versione, e che il flusso arrivi in fondo anche su un repository appena
 pubblicato, senza alcuna impostazione.
+
+Dalla 1.14.0 il repository ha un secondo flusso, la sentinella settimanale
+(.github/workflows/sentinella.yml, con tools/sentinella.py): qui se ne controllano i
+dati personali, i rimandi e i permessi, insieme a quelli del rilascio; il resto in
+test_versione_1_14_0_sentinella.py.
 """
 from __future__ import annotations
 
@@ -31,7 +36,11 @@ from app.config import APP_NAME, APP_VERSION, NOME_PROGRAMMA
 
 RADICE = Path(__file__).resolve().parents[2]
 DISTRIBUZIONE = RADICE / "distribuzione"
-FLUSSO = RADICE / ".github" / "workflows" / "rilascio.yml"
+FLUSSI = RADICE / ".github" / "workflows"
+FLUSSO = FLUSSI / "rilascio.yml"
+# dalla 1.14.0: la sentinella settimanale delle fonti automatiche
+SENTINELLA = FLUSSI / "sentinella.yml"
+STRUMENTO_SENTINELLA = RADICE / "tools" / "sentinella.py"
 STRUMENTO = RADICE / "tools" / "taglia_versione_installatore.py"
 INSTALLATORE = RADICE / "installer" / "ImieiETF.iss"
 NS_SIGNPATH = "{http://signpath.io/artifact-configuration/v1}"
@@ -110,8 +119,10 @@ PASSI = [
 
 # Azioni usate dal flusso e input che ciascuna accetta (letti nelle pagine ufficiali
 # delle azioni il 07/12/2026): un input scritto male verrebbe ignorato in silenzio.
+# Dalla 1.14.0 il flusso le indica con l'impronta del codice e la versione accanto.
+AZIONE = re.compile(r"(?m)^        uses: ([\w./-]+)@[0-9a-f]{40}  # (v\d+)\.[\d.]+$")
 AZIONI = {
-    "actions/checkout@v7": set(),
+    "actions/checkout@v7": {"persist-credentials"},
     "actions/setup-python@v7": {"python-version"},
     "actions/upload-artifact@v7": {"name", "path", "if-no-files-found", "retention-days",
                                    "compression-level", "overwrite", "include-hidden-files",
@@ -176,6 +187,7 @@ def _file_di_testo_del_kit() -> list[Path]:
     sta in distribuzione/ (anche i file che restano sul PC, quando ci sono), tranne
     quelli che _si_legge_come_testo esclude."""
     file_kit = [RADICE / "CODE_SIGNING_POLICY.md", RADICE / "PRIVACY.md", FLUSSO, STRUMENTO,
+                SENTINELLA, STRUMENTO_SENTINELLA,
                 *sorted(p for p in DISTRIBUZIONE.rglob("*") if p.is_file())]
     return [p for p in file_kit if _si_legge_come_testo(p)]
 
@@ -338,7 +350,7 @@ class TestPagineRichieste(unittest.TestCase):
     def test_il_kit_pubblico_non_rimanda_a_file_che_restano_sul_pc(self):
         """Flusso, configurazioni, script e strumento vanno nel repository pubblico:
         chi li legge non deve trovare rimandi a documenti che lì non ci sono."""
-        pubblici = [FLUSSO, STRUMENTO,
+        pubblici = [FLUSSO, STRUMENTO, SENTINELLA, STRUMENTO_SENTINELLA,
                     *sorted((DISTRIBUZIONE / "signpath").glob("*.xml")),
                     *(DISTRIBUZIONE / "msix" / nome
                       for nome in ("AppxManifest.xml", "crea_msix.ps1", "crea_loghi.py"))]
@@ -363,6 +375,34 @@ class TestFlusso(unittest.TestCase):
     def test_passi_e_condizioni(self):
         trovati = [(nome, _condizione(passo)) for nome, passo in _passi(_testo(FLUSSO))]
         self.assertEqual(trovati, PASSI)
+
+    def test_i_flussi_del_repository_e_i_loro_permessi(self):
+        """Due flussi (dalla 1.14.0): il rilascio e la sentinella settimanale. Ognuno
+        chiede soltanto i permessi che gli servono; un flusso nuovo va aggiunto qui, dopo
+        averne controllato permessi e occasioni in cui parte."""
+        self.assertEqual(sorted(p.name for p in FLUSSI.iterdir()),
+                         ["rilascio.yml", "sentinella.yml"])
+        attesi = {
+            # bozza della release; SignPath legge gli artifact della corsa
+            "rilascio.yml": {"contents": "write", "actions": "read"},
+            # legge il codice; apre, commenta e chiude le segnalazioni «Sentinella: ...»
+            "sentinella.yml": {"contents": "read", "issues": "write"},
+        }
+        for nome, permessi in attesi.items():
+            testo = _testo(FLUSSI / nome)
+            with self.subTest(flusso=nome):
+                blocco = re.search(r"(?m)^permissions:\n((?:  .+\n)+)", testo)
+                self.assertIsNotNone(blocco)
+                self.assertEqual(dict(re.findall(r"(?m)^  ([a-z-]+): ([a-z]+)", blocco.group(1))),
+                                 permessi)
+                # un solo blocco di permessi, per tutto il flusso
+                self.assertEqual(len(re.findall(r"(?m)^\s*permissions:", testo)), 1)
+                self.assertNotIn("write-all", testo)
+                self.assertNotIn("pull_request_target", testo)
+        # la sentinella non parte per i push né per le pull request
+        eventi = re.search(r"(?ms)^on:\n(.*?)^\S", _testo(SENTINELLA)).group(1)
+        self.assertEqual(re.findall(r"(?m)^  ([a-z_]+):", eventi),
+                         ["schedule", "workflow_dispatch"])
 
     def test_struttura_del_file(self):
         grezzo = FLUSSO.read_bytes()
@@ -393,14 +433,16 @@ class TestFlusso(unittest.TestCase):
         """Le azioni vecchie girano su Node 20, che GitHub ha tolto dalle sue macchine."""
         usate = set()
         for nome, passo in _passi(_testo(FLUSSO)):
-            azione = re.search(r"(?m)^        uses: (\S+)$", passo)
-            if not azione:
+            if "uses:" not in passo:
                 continue
-            usate.add(azione.group(1))
+            azione = AZIONE.search(passo)
+            self.assertIsNotNone(azione, nome)
+            azione = f"{azione[1]}@{azione[2]}"
+            usate.add(azione)
             with self.subTest(passo=nome):
-                self.assertIn(azione.group(1), AZIONI)
+                self.assertIn(azione, AZIONI)
                 dati = re.findall(r"(?m)^          ([a-z-]+):", passo)
-                self.assertLessEqual(set(dati), AZIONI[azione.group(1)])
+                self.assertLessEqual(set(dati), AZIONI[azione])
         self.assertEqual(usate, set(AZIONI))
         # l'artifact deve restare uno zip: le configurazioni SignPath partono da <zip-file>
         self.assertNotIn("archive:", _testo(FLUSSO))
@@ -764,7 +806,7 @@ class TestConfigurazioniSignPath(unittest.TestCase):
         self.assertIn("da_firmare/portatile", flusso)
         self.assertIn("da_firmare/cartella", flusso)
         self.assertIn("da_firmare_2\\ImieiETF_Setup.exe", flusso)
-        self.assertIn("signpath/github-action-submit-signing-request@v3", flusso)
+        self.assertIn("signpath/github-action-submit-signing-request@", flusso)
         # SignPath Foundation: build solo su macchine di GitHub
         self.assertIn("runs-on: windows-latest", flusso)
         self.assertNotIn("self-hosted", flusso)

@@ -9,6 +9,7 @@ emittente, replica, stato e verifica. Da qui si aggiunge un ETF al portafoglio.
 from __future__ import annotations
 
 from collections import Counter
+from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.gui.models import Column, ObjectTableModel, SortFilterProxy
+from app.gui.testo_sicuro import semplice
 from app.i18n import N_, tr, tr_testo
 from app.utils.formato import data_ora
 
@@ -140,7 +142,8 @@ class CatalogoDialog(QDialog):
             self.voci = self.service.catalogo()
         except Exception as exc:                       # noqa: BLE001
             self.voci = []
-            self.testa.setText(tr("Catalogo non leggibile: {errore}", errore=tr_testo(str(exc))))
+            self.testa.setText(semplice(tr("Catalogo non leggibile: {errore}",
+                                           errore=tr_testo(str(exc)))))
             return
         self.modello.set_rows(self.voci)
         self.vista.resizeColumnsToContents()
@@ -188,11 +191,11 @@ class CatalogoDialog(QDialog):
         self.testa.setText(
             tr("<b>{n} classi di ETF</b> in archivio ({emittenti})",
                n=len(self.voci),
-               emittenti=", ".join(f"{k} {n}" for k, n in sorted(per_em.items())))
+               emittenti=", ".join(f"{escape(k)} {n}" for k, n in sorted(per_em.items())))
             + (tr(", di cui {n} fuori perimetro (colonna Perimetro)", n=fuori) if fuori else "")
             + ". "
             + tr("Replica: {repliche}",
-                 repliche=", ".join(f"{tr_testo(k)} {n}" for k, n in per_rep.most_common()))
+                 repliche=", ".join(f"{escape(tr_testo(k))} {n}" for k, n in per_rep.most_common()))
             + ". "
             + tr("Ultima lettura: {data}.", data=ultimo_it) + " "
             + tr("«Presente nel catalogo» non vuol dire «composizione completa disponibile»: "
@@ -230,7 +233,8 @@ class CatalogoDialog(QDialog):
             return
         importo, ok = QInputDialog.getDouble(
             self, tr("Aggiungi al portafoglio"),
-            tr("Importo in euro per\n{nome} ({isin}):", nome=v.nome or v.isin, isin=v.isin),
+            semplice(tr("Importo in euro per\n{nome} ({isin}):", nome=v.nome or v.isin,
+                        isin=v.isin)),
             1000.0, 0.0, 1e12, 2)
         if ok and self._aggiungi is not None:
             self._aggiungi(v.isin, float(importo))
@@ -252,7 +256,8 @@ class CatalogoDialog(QDialog):
                 scrivi_csv(Path(percorso), self.voci)
         except OSError as exc:
             QMessageBox.critical(self, tr("Esporta"),
-                                 tr("File non scritto: {errore}", errore=tr_testo(str(exc))))
+                                 semplice(tr("File non scritto: {errore}",
+                                             errore=tr_testo(str(exc)))))
             return
         QMessageBox.information(self, tr("Esporta"),
                                 tr("Inventario salvato in\n{percorso}\n({righe} righe, "
@@ -293,7 +298,7 @@ class CatalogoDialog(QDialog):
             self.progresso.setValue(i)
         else:
             self.progresso.setRange(0, 0)
-        self.conteggio.setText(f"{chi}: {tr_testo(msg)}")
+        self.conteggio.setText(semplice(f"{chi}: {tr_testo(msg)}"))
 
     def _fine_lavoro(self) -> None:
         self._lavoro = False
@@ -319,12 +324,12 @@ class CatalogoDialog(QDialog):
         if esito.get("errori"):
             testo += " " + tr("Non letti: {errori}", errori="; ".join(
                 f"{k} ({tr_testo(v)})" for k, v in esito["errori"].items()))
-        QMessageBox.information(self, tr("Catalogo"), testo)
+        QMessageBox.information(self, tr("Catalogo"), semplice(testo))
 
     def _errore(self, testo: str) -> None:
         self._fine_lavoro()
         QMessageBox.warning(self, tr("Catalogo"),
-                            tr("Aggiornamento non riuscito: {errore}", errore=testo))
+                            semplice(tr("Aggiornamento non riuscito: {errore}", errore=testo)))
 
 
 def scrivi_csv(percorso: Path, voci) -> None:

@@ -28,6 +28,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
+from app.gui.testo_sicuro import semplice
 from app.i18n import N_, tr, tr_testo
 from app.utils.formato import importo, percentuale
 
@@ -319,8 +320,8 @@ class HBarChart(QWidget):
             self.update()
         if idx >= 0:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            QToolTip.showText(event.globalPosition().toPoint(), self.testo_suggerimento(idx),
-                              self)
+            QToolTip.showText(event.globalPosition().toPoint(),
+                              semplice(self.testo_suggerimento(idx)), self)
         else:
             self.unsetCursor()
             QToolTip.hideText()
@@ -356,7 +357,7 @@ class HBarChart(QWidget):
             r = QRect(0, self._rows_top() + self._current * self._row_height(), self.width(),
                       self._row_height())
             QToolTip.showText(self.mapToGlobal(r.center()),
-                              self.testo_suggerimento(self._current), self)
+                              semplice(self.testo_suggerimento(self._current)), self)
             event.accept()
             return
         if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space) and self._current >= 0:
@@ -498,7 +499,8 @@ class StackedBarChart(QWidget):
         if i >= 0:
             _a, _v, c = self._parti[i]
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            QToolTip.showText(event.globalPosition().toPoint(), f"{self._mostrate[i]}\n{c}", self)
+            QToolTip.showText(event.globalPosition().toPoint(),
+                              semplice(f"{self._mostrate[i]}\n{c}"), self)
         else:
             self.unsetCursor()
             QToolTip.hideText()

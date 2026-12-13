@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 APP_NAME = "ETFPortfolioAnalyzer"
-APP_VERSION = "1.13.0"
+APP_VERSION = "1.14.0"
 #: Il nome del programma come lo vede chi lo usa (dalla 1.12.0 in questa costante; dalla
 #: 1.13.0 è «ImieiETF», una parola sola, uguale in tutte le lingue: è un nome proprio e
 #: non si traduce). È l'UNICO punto del programma che lo scrive come nome visibile:
@@ -33,6 +33,20 @@ APP_VERSION = "1.13.0"
 #: presenta ai siti (lo User-Agent resta APP_NAME/versione, vedi Settings.user_agent).
 #: Così chi aggiorna da una versione precedente ritrova portafogli, dati e impostazioni.
 NOME_PROGRAMMA = "ImieiETF"
+
+#: Dalla 1.14.0: il repository pubblico del progetto su GitHub, «utente/nome». Chi fa una
+#: copia derivata del progetto cambia questa riga: tutti gli indirizzi qui sotto (avviso di
+#: versione nuova, «Segnala un problema») vengono da qui, e nessun altro file del programma
+#: scrive l'indirizzo a mano.
+REPOSITORY_GITHUB = "FCLBAT/ImieiETF"
+#: pagina del progetto
+PAGINA_PROGETTO = f"https://github.com/{REPOSITORY_GITHUB}"
+#: pagina dell'ultima versione pubblicata (download)
+PAGINA_ULTIMA_VERSIONE = f"{PAGINA_PROGETTO}/releases/latest"
+#: API di GitHub che risponde con i dati dell'ultima versione pubblicata (app/aggiornamenti.py)
+API_ULTIMA_VERSIONE = f"https://api.github.com/repos/{REPOSITORY_GITHUB}/releases/latest"
+#: pagina di una segnalazione nuova (app/segnalazione.py)
+NUOVA_SEGNALAZIONE = f"{PAGINA_PROGETTO}/issues/new"
 
 # Data in cui le fonti dei provider sono state verificate manualmente.
 SOURCES_VERIFIED_ON = "2026-09-12"
@@ -360,6 +374,11 @@ class Settings:
     #: sottofondo, con le stesse regole della finestra Notizie), per segnalare
     #: sul pulsante «Notizie ETF» quelle che riguardano il portafoglio.
     notizie_con_aggiornamento: bool = True
+    #: Dalla 1.14.0: una volta al giorno, dopo l'apertura, il programma chiede a GitHub il
+    #: numero dell'ultima versione e avvisa se ce n'è una nuova (app/aggiornamenti.py).
+    #: Impostazione «aggiornamenti/controlla»; nell'edizione del Microsoft Store non vale:
+    #: lì gli aggiornamenti arrivano dallo Store.
+    controlla_aggiornamenti: bool = True
     #: Gli ETF di riferimento (usati solo per completare paese/settore dei
     #: fondi che non li pubblicano, es. UBS) non vengono riscaricati se l'ultimo
     #: controllo riuscito e' piu' recente di cosi'.

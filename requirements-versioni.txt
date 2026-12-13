@@ -3,7 +3,7 @@
 # Usato come vincolo:  python -m pip install -r requirements.txt -c requirements-versioni.txt
 # Si aggiorna solo dopo aver rifatto tutti i test con le versioni nuove.
 altgraph==0.17.5
-certifi==2026.7.22
+certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.1
 colorama==0.4.6
@@ -27,5 +27,5 @@ pywin32-ctypes==0.2.3
 reportlab==5.0.1
 requests==2.34.2
 shiboken6==6.11.2
-urllib3==2.7.0
+urllib3==2.8.0
 xlrd==2.0.1

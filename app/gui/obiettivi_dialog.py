@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 from app.analytics.aree import AREE
 from app.analytics.obiettivi import ETICHETTE_TIPI, TIPI, TOLLERANZA_PREDEFINITA, problemi, pulisci
 from app.gui.dialogs import italiano
+from app.gui.testo_sicuro import semplice
 from app.i18n import tr, tr_testo
 from app.utils.formato import percentuale
 
@@ -39,7 +40,7 @@ class _Gruppo(QGroupBox):
         self.spin: dict[str, QDoubleSpinBox] = {}
         self.attuali = attuali
         for i, (chiave, etichetta) in enumerate(voci, start=1):
-            g.addWidget(QLabel(etichetta), i, 0)
+            g.addWidget(QLabel(semplice(etichetta)), i, 0)
             g.addWidget(QLabel(percentuale(attuali.get(chiave, 0.0), 1)), i, 1)
             sb = QDoubleSpinBox()
             sb.setRange(0.0, 100.0)

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import NOME_PROGRAMMA, SETTINGS
+from app.gui.testo_sicuro import PaginaSicura, semplice
 from app.i18n import N_, tr, trn, tr_testo  # noqa: F401
 from app.providers.manual import AUTO_COLUMNS, auto_mapping, guess_header_row, read_table
 from app.analytics.normalization import paese_it, settore_it
@@ -153,7 +154,7 @@ class AddETFDialog(QDialog):
                 continue
             out.append((isin, amount, None))
         if errors:
-            QMessageBox.warning(self, tr("Dati non validi"), "\n".join(errors[:12]))
+            QMessageBox.warning(self, tr("Dati non validi"), semplice("\n".join(errors[:12])))
             return
         if not out:
             QMessageBox.warning(self, tr("Nessun ETF"), tr("Inserisci almeno un ETF."))
@@ -452,7 +453,7 @@ class ManualImportDialog(QDialog):
             rows, fmt = read_table(path)
         except Exception as exc:
             if avvisa:
-                QMessageBox.critical(self, tr("File non leggibile"), tr_testo(str(exc)))
+                QMessageBox.critical(self, tr("File non leggibile"), semplice(tr_testo(str(exc))))
             return False
         if not rows:
             if avvisa:
@@ -667,6 +668,7 @@ _PERSISTED = [
     ("cache/keep_raw", "keep_raw_files", bool),
     ("export/csv_format", "csv_format", str),       # dalla 1.8.0
     ("notizie/con_aggiornamento", "notizie_con_aggiornamento", bool),   # dalla 1.8.0
+    ("aggiornamenti/controlla", "controlla_aggiornamenti", bool),       # dalla 1.14.0
 ]
 
 
@@ -792,6 +794,24 @@ class SettingsDialog(QDialog):
         self.notizie_con_aggiornamento.setChecked(SETTINGS.notizie_con_aggiornamento)
         f.addRow("", self.notizie_con_aggiornamento)
 
+        # Dalla 1.14.0: avviso di versione nuova (app/aggiornamenti.py). Nell'edizione del
+        # Microsoft Store la casella non c'è: lì gli aggiornamenti arrivano dallo Store.
+        from app.aggiornamenti import edizione_store
+        self.controlla_aggiornamenti: QCheckBox | None = None
+        self.nota_aggiornamenti: QLabel | None = None
+        if not edizione_store():
+            nota = tr("Il programma chiede a GitHub solo il numero dell'ultima versione: non "
+                      "invia nessun dato.")
+            self.controlla_aggiornamenti = QCheckBox(
+                tr("Controlla una volta al giorno se c'è una versione nuova"))
+            self.controlla_aggiornamenti.setToolTip(nota)
+            self.controlla_aggiornamenti.setChecked(
+                bool(getattr(SETTINGS, "controlla_aggiornamenti", True)))
+            f.addRow("", self.controlla_aggiornamenti)
+            self.nota_aggiornamenti = QLabel("<small>" + escape(nota, quote=False) + "</small>")
+            self.nota_aggiornamenti.setWordWrap(True)
+            f.addRow("", self.nota_aggiornamenti)
+
         # Dalla 1.9.0: lingua dell'interfaccia (vale dal riavvio successivo).
         from app.i18n import LINGUE, lingua
         self.lingua = QComboBox()
@@ -848,6 +868,8 @@ class SettingsDialog(QDialog):
         SETTINGS.keep_raw_files = self.keep_raw.isChecked()
         SETTINGS.csv_format = self.formato_csv.currentData() or "it"
         SETTINGS.notizie_con_aggiornamento = self.notizie_con_aggiornamento.isChecked()
+        if self.controlla_aggiornamenti is not None:                   # dalla 1.14.0
+            SETTINGS.controlla_aggiornamenti = self.controlla_aggiornamenti.isChecked()
         try:
             save_persisted_settings()
         except Exception:                            # noqa: BLE001
@@ -972,8 +994,16 @@ class AvvisiDialog(QDialog):
         self.tabella.itemDoubleClicked.connect(lambda *_: self._mostra_etf())
         v.addWidget(self.tabella, 3)
 
-        self.dettaglio = QTextBrowser()
+        self.dettaglio = PaginaSicura()
         self.dettaglio.setMinimumHeight(140)
+        # dalla 1.14.0: il collegamento «Segnala un problema» (solo accanto ai guasti di una
+        # fonte automatica) apre la segnalazione nel browser, non dentro questo riquadro
+        self.dettaglio.setOpenLinks(False)
+        self.dettaglio.anchorClicked.connect(self._collegamento)
+        self._quando = None
+        #: l'avviso mostrato nel riquadro del dettaglio: il collegamento «Segnala un problema»
+        #: segnala sempre quello che si sta leggendo (vedi _collegamento)
+        self._avviso_dettaglio = None
         v.addWidget(self.dettaglio, 2)
 
         voci_legenda = [
@@ -1013,6 +1043,7 @@ class AvvisiDialog(QDialog):
         """Carica (o ricarica) l'elenco degli avvisi."""
         from app.analytics.controllo import NOMI_PRIORITA, conteggio_priorita
         self._avvisi = list(avvisi or [])
+        self._quando = quando
         conta = {p: 0 for p in range(4)}
         for a in self._avvisi:
             conta[int(a.priorita)] += 1
@@ -1050,7 +1081,7 @@ class AvvisiDialog(QDialog):
                      tr_testo(a.titolo), a.isin or "-"]
             for c, valore in enumerate(celle):
                 it = QTableWidgetItem(valore)
-                it.setToolTip(dettaglio_tradotto(a) or valore)
+                it.setToolTip(semplice(dettaglio_tradotto(a) or valore))
                 if c == 0:
                     it.setBackground(QColor(sfondo))
                     it.setForeground(QColor(testo))
@@ -1059,7 +1090,12 @@ class AvvisiDialog(QDialog):
         self.tabella.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         if self._visibili:
             self.tabella.selectRow(0)
+            # se la riga 0 era già selezionata (cambio del filtro, nuova analisi a finestra
+            # aperta) la selezione non cambia e il segnale non parte: il dettaglio si rifà
+            # comunque, altrimenti resterebbe quello dell'avviso di prima
+            self._dettaglio()
         else:
+            self._avviso_dettaglio = None
             self.dettaglio.setHtml("<p><i>" + tr("Nessun avviso con questo filtro.") + "</i></p>")
             self.btn_etf.setEnabled(False)
 
@@ -1071,6 +1107,7 @@ class AvvisiDialog(QDialog):
         from html import escape
         from app.analytics.controllo import NOMI_PRIORITA
         a = self._corrente()
+        self._avviso_dettaglio = a
         if a is None:
             return
         _, colore = self._COLORI[int(a.priorita)]
@@ -1083,9 +1120,27 @@ class AvvisiDialog(QDialog):
             h.append(f"<p style='color:#334155'><i>{escape(a.citazione)}</i></p>")
         if a.azione:
             h.append(f"<p><b>{tr('Cosa fare:')}</b> {escape(tr_testo(a.azione))}</p>")
+        if getattr(a, "guasto", None) is not None and a.isin:
+            # dalla 1.14.0: guasto di una fonte automatica (app/analytics/controllo.py)
+            from app.gui.aiuto_online import collegamento_segnala
+            h.append(f"<p>{collegamento_segnala(self.tabella.currentRow())}</p>")
         self.dettaglio.setHtml("".join(h))
         self.btn_etf.setEnabled(bool(a.isin) and self._on_show_etf is not None)
         self.btn_dettaglio.setEnabled(bool(a.isin) and self._on_dettaglio is not None)
+
+    def _collegamento(self, url) -> None:
+        """Clic su «Segnala un problema» nel dettaglio dell'avviso (dalla 1.14.0).
+
+        Si segnala l'avviso MOSTRATO nel dettaglio (non la riga con quel numero: dopo un
+        cambio del filtro o una nuova analisi potrebbe essere un altro ETF), e solo se è il
+        guasto di una fonte automatica."""
+        from app.gui.aiuto_online import numero_da_collegamento, segnala_guasto
+        a = self._avviso_dettaglio
+        if (numero_da_collegamento(url) is None or a is None
+                or getattr(a, "guasto", None) is None or not a.isin):
+            return
+        quando = self._quando.date() if hasattr(self._quando, "date") else self._quando
+        segnala_guasto(a, quando)
 
     def _mostra_etf(self) -> None:
         a = self._corrente()
@@ -1127,7 +1182,7 @@ def nome_guida_documentazione(codice: str | None = None) -> str:
 
 #: Edizione della guida: quando cambia, la guida si riapre da sola una volta al
 #: primo avvio della versione nuova (vedi MainWindow._mostra_guida_una_volta).
-EDIZIONE_GUIDA = "1.13.0"
+EDIZIONE_GUIDA = "1.14.0"
 
 
 class GuidaDialog(QDialog):

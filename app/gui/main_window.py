@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QFrame, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMessageBox,
     QProgressBar, QPushButton, QScrollArea, QSplitter, QSplitterHandle, QStatusBar, QTableView,
-    QTabWidget, QTextBrowser, QToolBar, QVBoxLayout, QWidget,
+    QTabWidget, QToolBar, QVBoxLayout, QWidget,
 )
 
 from app.analytics.aggregation import BOND_NO_SECTOR, UNCLASSIFIED, AnalysisResult, company_weight
@@ -29,6 +29,7 @@ from app.gui.impostazioni import qsettings
 from app.gui.models import Column, ObjectTableModel, ROLE_OBJECT, SortFilterProxy
 from app.gui.schede_150 import Schede150
 from app.gui.schede_160 import Schede160
+from app.gui.testo_sicuro import PaginaSicura, semplice
 from app.gui.workers import (
     AggiornaETFWorker, AnalyseWorker, ExportWorker, PublishedWorker, RefreshWorker,
     ReportWorker, SchedaWorker,
@@ -186,8 +187,8 @@ class StatCard(QFrame):
         v.addWidget(self.sub)
 
     def set(self, value: str, sub: str = "", color: QColor | None = None) -> None:
-        self.value.setText(value)
-        self.sub.setText(sub)
+        self.value.setText(semplice(value))
+        self.sub.setText(semplice(sub))
         if color is not None:
             from app.gui import tema
             # bordo sinistro nel colore dello stato; i riquadri cliccabili hanno
@@ -810,7 +811,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         self._build_variazioni_tab()
         self._build_sources_tab()
         self._build_quality_tab()
-        self.published_text = QTextBrowser()
+        self.published_text = PaginaSicura()
         self.published_text.setOpenExternalLinks(True)
         published_page = QWidget()
         published_layout = QVBoxLayout(published_page)
@@ -891,6 +892,11 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         self.act_esci.triggered.connect(self.close)
         self.act_info = QAction(tr("Informazioni sul programma"), self)
         self.act_info.triggered.connect(self.on_informazioni)
+        # Dalla 1.14.0: avviso di versione nuova e segnalazioni (app/gui/aiuto_online.py)
+        self.act_aggiornamenti = QAction(tr("Controlla aggiornamenti…"), self)
+        self.act_aggiornamenti.triggered.connect(self.on_controlla_aggiornamenti)
+        self.act_segnala = QAction(tr("Segnala un problema…"), self)
+        self.act_segnala.triggered.connect(self.on_segnala_problema)
         voci = (
             (tr("&File"), (self.act_load, self.act_save, None, self.act_broker, self.act_manual,
                            None, self.act_export, self.act_pdf, None, self.act_esci)),
@@ -901,7 +907,8 @@ class MainWindow(Schede150, Schede160, QMainWindow):
                            self.act_analyse)),
             (tr("&Strumenti"), (self.act_simula, self.act_confronta, self.act_catalogo,
                                 self.act_notizie, None, self.act_fonti, self.act_impostazioni)),
-            (tr("&Aiuto"), (self.act_guida, self.act_info)),
+            (tr("&Aiuto"), (self.act_guida, None, self.act_aggiornamenti, self.act_segnala,
+                            None, self.act_info)),
         )
         for titolo, azioni in voci:
             menu = mb.addMenu(titolo)
@@ -924,6 +931,49 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         # Dalla 1.13.0 il testo lo prepara testo_informazioni(), in cima a questo file.
         from app.gui.licenze_dialog import mostra_informazioni
         mostra_informazioni(self, *testo_informazioni())
+
+    # ------------------------------- versione nuova e segnalazioni (dalla 1.14.0)
+    def _aggiornamenti(self):
+        """Il controllo della versione nuova (app/gui/aiuto_online.py), uno per finestra."""
+        if getattr(self, "_controllo_aggiornamenti", None) is None:
+            from app.gui.aiuto_online import ControlloAggiornamenti
+            self._controllo_aggiornamenti = ControlloAggiornamenti(
+                self, self.pool, offline=lambda: bool(self._offline_mode))
+        return self._controllo_aggiornamenti
+
+    def avvia_controllo_aggiornamenti(self) -> None:
+        """Dopo l'apertura della finestra (run_gui): il controllo automatico della versione
+        nuova parte poco dopo, in sottofondo, una volta al giorno al massimo. Non nelle
+        prove automatiche, che costruiscono la finestra senza passare da run_gui."""
+        from app.gui.aiuto_online import RITARDO_ALL_AVVIO
+        QTimer.singleShot(RITARDO_ALL_AVVIO, self._controlla_aggiornamenti_all_avvio)
+
+    def _controlla_aggiornamenti_all_avvio(self) -> None:
+        if self._closing or self._chiuso:
+            return
+        try:
+            self._aggiornamenti().all_avvio()
+        except Exception as exc:                     # noqa: BLE001
+            log.info("Controllo della versione nuova non avviato: %s", exc)
+
+    def on_controlla_aggiornamenti(self) -> None:
+        """Aiuto > «Controlla aggiornamenti…»: subito, con la risposta sempre visibile."""
+        self._aggiornamenti().dal_menu()
+
+    def on_segnala_problema(self) -> None:
+        """Aiuto > «Segnala un problema…»: la pagina della segnalazione nel browser."""
+        from app.gui.aiuto_online import segnala_problema
+        segnala_problema()
+
+    def _segnala_da_dashboard(self, url) -> None:
+        """Clic su «Segnala un problema» accanto a un avviso della Dashboard."""
+        from app.gui.aiuto_online import numero_da_collegamento, segnala_guasto
+        numero = numero_da_collegamento(url)
+        avvisi = getattr(self, "_avvisi_dashboard", [])
+        if numero is None or not 0 <= numero < len(avvisi):
+            return
+        quando = self._ultima_analisi.date() if self._ultima_analisi is not None else None
+        segnala_guasto(avvisi[numero], quando)
 
     # ------------------------------------------- schede: scorrimento ed espansione
     #: altezza minima delle tabelle dentro le schede che scorrono: prima una
@@ -1154,8 +1204,12 @@ class MainWindow(Schede150, Schede160, QMainWindow):
 
         box_avvisi = QGroupBox(tr("Avvisi, dal più grave"))
         al = QVBoxLayout(box_avvisi)
-        self.dash_alerts = QTextBrowser()
+        self.dash_alerts = PaginaSicura()
         self.dash_alerts.setOpenExternalLinks(False)
+        # dalla 1.14.0: «Segnala un problema» accanto ai guasti di una fonte automatica
+        self.dash_alerts.setOpenLinks(False)
+        self.dash_alerts.anchorClicked.connect(self._segnala_da_dashboard)
+        self._avvisi_dashboard = []
         al.addWidget(self.dash_alerts)
         mid.addWidget(box_avvisi)
         mid.setStretchFactor(0, 3)
@@ -1186,7 +1240,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             self.dash_charts_box.setVisible(on)
         self.chk_charts.toggled.connect(_toggle_charts)
 
-        self.dash_notes = QTextBrowser()
+        self.dash_notes = PaginaSicura()
         self.dash_notes.setMaximumHeight(130)
         self.dash_notes.setOpenExternalLinks(True)
         v.addWidget(self.dash_notes)
@@ -1525,7 +1579,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
     def _build_quality_tab(self) -> None:
         w = QWidget()
         v = QVBoxLayout(w)
-        self.quality = QTextBrowser()
+        self.quality = PaginaSicura()
         self.quality.setOpenExternalLinks(True)
         v.addWidget(self.quality)
         self.tabs.addTab(w, tr("Qualità dati"))
@@ -1712,7 +1766,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             self.service.modifica_posizione(isin, nuovo_isin=nuovo, importo=importo,
                                             quote=quote, hint=hint)
         except (ValueError, KeyError) as exc:
-            QMessageBox.warning(self, tr("Modifica ETF"), tr_testo(str(exc)))
+            QMessageBox.warning(self, tr("Modifica ETF"), semplice(tr_testo(str(exc))))
             return
         if quote is not None:
             try:
@@ -1923,6 +1977,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             chart.set_data([])
         for testo in (self.dash_alerts, self.dash_notes, self.quality):
             testo.clear()
+        self._avvisi_dashboard = []
         self.ctry_nota.setText("")
         self.sect_nota.setText("")
         self._svuota_150()
@@ -2126,7 +2181,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             return
         # Dalla 1.7.0 il testo arriva gia' leggibile (workers.messaggio_errore)
         msg = tr_testo(msg)
-        QMessageBox.warning(self, tr("Operazione non riuscita"), msg)
+        QMessageBox.warning(self, tr("Operazione non riuscita"), semplice(msg))
         self.status.showMessage(tr("Operazione non riuscita: {errore}", errore=msg[:160]))
 
     def on_analyse(self) -> None:
@@ -2222,10 +2277,10 @@ class MainWindow(Schede150, Schede160, QMainWindow):
                                          mapping=d.result_mapping,
                                          holdings_date=d.result_date)
         if out.status == FetchStatus.FAILED:
-            QMessageBox.critical(self, tr("Import fallito"), tr_testo(out.message))
+            QMessageBox.critical(self, tr("Import fallito"), semplice(tr_testo(out.message)))
             return
         if out.validation_errors:
-            QMessageBox.warning(self, tr("Import con avvisi"), tr_testo(out.message))
+            QMessageBox.warning(self, tr("Import con avvisi"), semplice(tr_testo(out.message)))
         self._autosave()
         self._refresh_portfolio_table()
         self.on_analyse()
@@ -2298,7 +2353,8 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             p = self.service.save_portfolio(path)
             self.status.showMessage(tr("Portafoglio salvato in {percorso}", percorso=p))
         except Exception as exc:
-            QMessageBox.critical(self, tr("Errore di salvataggio"), tr_testo(str(exc)))
+            QMessageBox.critical(self, tr("Errore di salvataggio"),
+                                 semplice(tr_testo(str(exc))))
 
     def on_load(self) -> None:
         if self._busy:
@@ -2312,8 +2368,8 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             self.service.load_portfolio(path)
         except Exception as exc:
             QMessageBox.warning(self, tr("Portafoglio non caricato"),
-                                tr("Il file non è un portafoglio valido.") + "\n\n"
-                                + tr_testo(str(exc)))
+                                semplice(tr("Il file non è un portafoglio valido.") + "\n\n"
+                                         + tr_testo(str(exc))))
             return
         # Dalla 1.7.0 le schede si svuotano: mostravano l'analisi del portafoglio
         # precedente, con gli avvisi e le finestre di dettaglio di ETF tolti.
@@ -2863,16 +2919,21 @@ class MainWindow(Schede150, Schede160, QMainWindow):
     def _fill_alerts(self, ctl) -> None:
         from html import escape
         from app.analytics.controllo import NOMI_PRIORITA, dettaglio_tradotto
+        from app.gui.aiuto_online import collegamento_segnala
+        self._avvisi_dashboard = list(ctl.avvisi)
         if not ctl.avvisi:
             self.dash_alerts.setHtml("<p style='color:#166534'><b>" + tr("Nessun avviso.")
                                      + "</b></p>")
             return
         h = []
-        for a in ctl.avvisi:
+        for numero, a in enumerate(ctl.avvisi):
             col = _PRIO_COL[int(a.priorita)]
+            # dalla 1.14.0: solo accanto ai guasti di una fonte automatica
+            segnala = (" &nbsp;" + collegamento_segnala(numero)
+                       if getattr(a, "guasto", None) is not None and a.isin else "")
             h.append(f"<p style='margin:0 0 6px 0'><span style='color:{col}'><b>"
                      f"[{tr_testo(NOMI_PRIORITA[a.priorita])}]</b></span> "
-                     f"<b>{escape(tr_testo(a.titolo))}</b>"
+                     f"<b>{escape(tr_testo(a.titolo))}</b>{segnala}"
                      + (f"<br><span style='color:#334155'>{escape(dettaglio_tradotto(a))}</span>"
                         if a.dettaglio else "") + "</p>")
         self.dash_alerts.setHtml("".join(h))
@@ -3336,7 +3397,8 @@ class MainWindow(Schede150, Schede160, QMainWindow):
             d.errore(tr("Aggiornamento non riuscito: {errore} Restano i dati precedenti con la "
                         "loro data.", errore=msg))
         else:
-            QMessageBox.warning(self, tr("Aggiornamento non riuscito"), f"{isin}: {msg}")
+            QMessageBox.warning(self, tr("Aggiornamento non riuscito"),
+                                semplice(f"{isin}: {msg}"))
 
     def _etf_aggiornato(self, esito) -> None:
         self._set_busy(False)
@@ -3371,7 +3433,8 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         except Exception as exc:                     # noqa: BLE001
             log.exception("Contributi di %s/%s non calcolati", dimensione, etichetta)
             QMessageBox.warning(self, tr("Contributi degli ETF"),
-                                tr("Calcolo non riuscito: {errore}", errore=tr_testo(str(exc))))
+                                semplice(tr("Calcolo non riuscito: {errore}",
+                                            errore=tr_testo(str(exc)))))
             return
         from app.gui.contributi_dialog import ContributiDialog
         if self.contributi_dialog is None:
@@ -3617,6 +3680,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         _limita_colonne(self.src_view)
 
     def _fill_quality(self) -> None:
+        from html import escape
         r = self.result
         cur = r.currency
         h = ["<h2>" + tr("Qualità dei dati") + "</h2>"]
@@ -3682,23 +3746,23 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         for e in r.etfs:
             st = valuta_etf(e, offline=off)
             colour = _LIV_FG.get(st.livello.value, "#334155")
-            warn = "<br>".join(f"- {tr_testo(w)}" for w in e.warnings) or "-"
+            warn = "<br>".join(f"- {escape(tr_testo(w))}" for w in e.warnings) or "-"
             if e.message:
-                warn = f"<i>{tr_testo(e.message)}</i><br>" + warn
-            tipo = tr_testo(self._tipo_etf(e.isin)) or nd
+                warn = f"<i>{escape(tr_testo(e.message))}</i><br>" + warn
+            tipo = escape(tr_testo(self._tipo_etf(e.isin))) or nd
             if getattr(e, "classe_fonte", ""):
-                tipo += "<br><i>" + tr_testo(e.classe_fonte) + "</i>"
+                tipo += "<br><i>" + escape(tr_testo(e.classe_fonte)) + "</i>"
             affidabile = tr("sì") if e.lookthrough_reliable else "<b>" + tr("NO") + "</b>"
             composizione = (tr_testo(DESCRIZIONI[tipo_composizione(e.basket_kind)].etichetta)
                             if e.n_holdings else "-")
             if e.isin in giudizi:
                 qualita = (tr_testo(giudizi[e.isin].etichetta) + "<br><small>"
-                           + "; ".join(tr_testo(m) for m in giudizi[e.isin].motivi)
+                           + "; ".join(escape(tr_testo(m)) for m in giudizi[e.isin].motivi)
                            + "</small>")
             else:
                 qualita = "-"
             h.append(
-                f"<tr><td>{e.isin}</td><td>{e.name}</td>"
+                f"<tr><td>{escape(e.isin)}</td><td>{escape(e.name or '')}</td>"
                 f"<td>{tipo}</td>"
                 f"<td style='color:{colour}'><b>{tr_testo(st.etichetta)}</b></td>"
                 f"<td align='right'>{e.age_days if e.age_days is not None else nd}</td>"
@@ -3711,7 +3775,7 @@ class MainWindow(Schede150, Schede160, QMainWindow):
         if r.warnings:
             h.append("<h3>" + tr("Avvisi di portafoglio") + "</h3><ul>")
             for w in r.warnings:
-                h.append(f"<li>{tr_testo(w)}</li>")
+                h.append(f"<li>{escape(tr_testo(w))}</li>")
             h.append("</ul>")
         h.append("<h3>" + tr("Voci non riconducibili a titoli") + "</h3><p>"
                  + tr("Cassa, derivati e partite tecniche: <b>{importo}</b>",
@@ -3982,13 +4046,16 @@ def run_gui(argv: list[str] | None = None) -> int:
         log.exception("Avvio non riuscito")
         QMessageBox.critical(
             None, tr("{app} - avvio non riuscito", app=NOME_PROGRAMMA),
-            tr("Il programma non riesce ad aprire i suoi dati.") + "\n\n"
-            + tr("Succede di solito se è già aperto (anche in un'altra finestra) o se la "
-                 "cartella dei dati non è scrivibile. Chiudi le altre copie e riprova.")
-            + "\n\n" + tr("Dettaglio: {errore}", errore=tr_testo(str(exc))))
+            semplice(
+                tr("Il programma non riesce ad aprire i suoi dati.") + "\n\n"
+                + tr("Succede di solito se è già aperto (anche in un'altra finestra) o se la "
+                     "cartella dei dati non è scrivibile. Chiudi le altre copie e riprova.")
+                + "\n\n" + tr("Dettaglio: {errore}", errore=tr_testo(str(exc)))))
         return 1
     win = MainWindow(service)
     win.show()
+    # dalla 1.14.0: avviso di versione nuova, una volta al giorno, in sottofondo
+    win.avvia_controllo_aggiornamenti()
     esito = app.exec()
     if getattr(app, "_riavvia", False):
         _riavvia_programma()

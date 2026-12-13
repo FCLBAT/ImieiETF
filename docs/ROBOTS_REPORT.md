@@ -1,6 +1,6 @@
 # Verifica del robots.txt delle fonti
 
-Eseguita il 07/12/2026 20:19 con lo User-Agent del programma.
+Eseguita il 12/12/2026 17:19 con lo User-Agent del programma.
 
 Il robots.txt è il modo in cui il gestore di un sito dice ai programmi quali indirizzi non vuole che leggano. Dalla 1.11.0 il programma lo controlla prima di ogni richiesta (app/networking/robots.py): questo rapporto mostra lo stato di tutte le fonti nel giorno della verifica.
 
@@ -64,6 +64,7 @@ Le righe con «no» nella colonna «Automatico» sono indirizzi che il programma
 | notizie | FundsPeople España - ETF | fundspeople.com | `/es/tag/etf/feed/` | consentito | `-` | sì |
 | notizie | Funds Society - ETF | www.fundssociety.com | `/es/categoria/etf/feed/` | consentito | `-` | sì |
 | notizie | ESMA (autorità europea dei mercati) | www.esma.europa.eu | `/rss.xml` | consentito | `-` | sì |
+| github | ultima versione del programma | api.github.com | `/repos/FCLBAT/ImieiETF/releases/latest` | consentito | `-` | sì |
 
 ## robots.txt letti
 
@@ -99,6 +100,7 @@ Le righe con «no» nella colonna «Automatico» sono indirizzi che il programma
 - https://api.boerse-frankfurt.de/robots.txt: 404 (nessun divieto)
 - https://www.fundssociety.com/robots.txt: 200
 - https://www.esma.europa.eu/robots.txt: 200
+- https://api.github.com/robots.txt: 404 (nessun divieto)
 
 Tutti gli indirizzi che il programma interroga da solo sono consentiti. Quelli segnati «no» nella colonna «Automatico» non vengono richiesti: per quelle fonti si usa l'import manuale del file (vedi docs/LIMITAZIONI.md).
 

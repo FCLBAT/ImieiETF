@@ -8,6 +8,68 @@ Le versioni da scaricare sono nella pagina [Releases](../../releases). Le date s
 scritte come giorno/mese/anno. Le versioni fino alla 1.12.0 non sono state pubblicate su
 GitHub: sono elencate per raccontare come è cresciuto il programma.
 
+## 1.14.0 (12/12/2026): avviso di versione nuova, «Segnala un problema», sentinella settimanale
+
+- **Avviso di versione nuova.** Una volta al giorno al massimo, dopo l'apertura della
+  finestra principale e senza rallentarla, il programma chiede a GitHub soltanto il numero
+  dell'ultima versione pubblicata. Se ce n'è una più recente compare la finestra
+  «Versione nuova disponibile», con tre pulsanti: «Apri la pagina di download» (apre nel
+  browser la pagina della versione nuova), «Non ora» e «Salta questa versione». Il
+  programma non scarica e non installa nulla da solo: per aggiornare si installa la
+  versione nuova sopra la vecchia, come sempre. Con il menu Aiuto > Controlla
+  aggiornamenti… il controllo si fa subito, anche se oggi è già stato fatto, e la risposta
+  compare sempre. A GitHub non arriva nulla del portafoglio: riceve una normale richiesta,
+  come ogni sito (indirizzo IP e nome tecnico del programma), e nient'altro; i dettagli
+  sono nell'[informativa sulla privacy](PRIVACY.md).
+- **Il controllo si spegne in Impostazioni**, con la casella «Controlla una volta al
+  giorno se c'è una versione nuova». Il controllo automatico parte una sola volta, pochi
+  secondi dopo l'apertura, e non avviene se in quel momento è già stata scelta la Modalità
+  offline (quello del menu sì, anche con la casella spenta), né nell'edizione del Microsoft
+  Store, dove gli aggiornamenti arrivano dallo Store: lì la casella non c'è, e Aiuto >
+  Controlla aggiornamenti… risponde «In questa edizione gli aggiornamenti arrivano dal
+  Microsoft Store.» senza collegarsi a nulla.
+- **«Segnala un problema».** La voce Aiuto > Segnala un problema… apre nel browser la
+  pagina di una segnalazione nuova del progetto su GitHub, con il modello già pronto.
+  Accanto agli avvisi che dicono che la fonte automatica di un ETF non funziona (download
+  non riuscito per una risposta di errore del sito, file della fonte non leggibile o non
+  valido; non i problemi di collegamento o gli errori che possono dipendere dal PC), e solo
+  a quelli, c'è il collegamento «Segnala un problema»: apre una segnalazione con titolo e
+  testo già scritti, brevi, nella lingua del programma, con la versione del programma,
+  l'emittente, l'ISIN di quell'ETF, il testo dell'avviso e la data. Mai importi, altri
+  ISIN, nomi di file o percorsi del PC. La segnalazione la invii tu, dopo averla
+  controllata: è pubblica, come ricorda la frase in cima al testo (la vede solo chi
+  scrive), e per inviarla serve un account GitHub gratuito.
+- **Sentinella settimanale del progetto.** Ogni lunedì un controllo automatico su GitHub
+  Actions prova 2 ETF per ognuno dei nove emittenti con download automatico (iShares,
+  Amundi, SPDR, HSBC, Vanguard, J.P. Morgan, Franklin Templeton, VanEck, Invesco), un
+  azionario e uno obbligazionario dove l'emittente ne ha, con lo stesso percorso del
+  programma: riconoscimento dell'ISIN, download, lettura e controlli, con le stesse regole
+  verso i siti (robots.txt, nome del programma, pause). Un emittente che non funziona
+  viene riprovato dopo 15 minuti; se non funziona due volte di fila, la sentinella apre
+  una segnalazione pubblica con l'etichetta `sentinella` (o aggiunge un commento a quella
+  già aperta) e la chiude quando l'emittente torna a funzionare. Se invece non funziona
+  nessun emittente, la prova non vale (quasi sempre è la rete della macchina di GitHub):
+  la corsa finisce con un errore e le segnalazioni restano come sono. Così un sito che
+  cambia si scopre anche prima che qualcuno lo segnali. La sentinella gira sui server di
+  GitHub e non tocca i dati di nessun utente.
+- **Nessun dato del PC nei file che condividi.** Le esportazioni in CSV ed Excel e i file di
+  «Salva portafoglio» potevano contenere percorsi interi, e con questi il nome dell'utente
+  di Windows: ora contengono solo i nomi dei file. Quelli creati con le versioni
+  precedenti possono contenerlo ancora: prima di condividerne uno, ricrealo.
+- **Un portafoglio ricevuto da altri si apre senza rischi.** Un percorso scritto dentro il
+  file non viene mai aperto (poteva portare Windows a collegarsi a un server scelto da chi
+  lo aveva scritto) e la valuta deve essere una sigla di tre lettere. Un ETF importato a
+  mano ritrova da solo il file importato su questo PC.
+- **Più sicurezza.** I nomi delle società e degli ETF, i messaggi dei siti e i testi dei
+  file importati si mostrano sempre come semplice testo: un file costruito apposta non può
+  più far caricare un'immagine da un indirizzo di rete. Il programma non manda mai ai siti
+  i nomi utente e le password che altri programmi tengono nel file `.netrc`, non passa mai
+  da un indirizzo protetto (HTTPS) a uno non protetto e non legge i file Excel che, una
+  volta aperti, diventerebbero enormi o che hanno parti che Excel non scrive. Dal testo di
+  «Segnala un problema» si tolgono anche il nome dell'utente, del PC e del proxy e gli
+  indirizzi di rete. Aggiornate due librerie con difetti di sicurezza noti: urllib3 2.8.0
+  e certifi 2026.11.20. Conviene aggiornare.
+
 ## 1.13.0 (08/12/2026): nuovo nome ImieiETF, prima versione pubblica
 
 - **Il programma si chiama ImieiETF.** Fino alla 1.12.0 si chiamava ETF Portfolio

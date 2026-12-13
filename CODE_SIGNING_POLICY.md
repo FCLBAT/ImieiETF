@@ -59,7 +59,9 @@ All team members use multi-factor authentication for GitHub and SignPath.
 
 This program does not send personal data to the author or to anyone else. It connects
 only to the public websites it needs (fund issuers, the European Central Bank and the
-news feeds you can see in the program) and sends them only fund ISIN codes. Details:
+news feeds you can see in the program) and sends them only fund ISIN codes. At most once
+a day it also asks GitHub for the number of the latest version, sending no data; this can
+be turned off in Settings and does not happen in the Microsoft Store edition. Details:
 [PRIVACY.md](PRIVACY.md).
 
 ## Reporting a problem
@@ -132,7 +134,9 @@ Tutti usano l'autenticazione a più fattori su GitHub e su SignPath.
 
 Il programma non invia dati personali all'autore né ad altri. Si collega solo ai siti
 pubblici che gli servono (emittenti dei fondi, Banca Centrale Europea e feed di notizie
-visibili nel programma) e invia loro solo i codici ISIN dei fondi. Dettagli:
+visibili nel programma) e invia loro solo i codici ISIN dei fondi. Al massimo una volta
+al giorno chiede anche a GitHub il numero dell'ultima versione, senza inviare dati; si
+spegne nelle Impostazioni e non avviene nell'edizione del Microsoft Store. Dettagli:
 [PRIVACY.md](PRIVACY.md).
 
 ### Segnalare un problema

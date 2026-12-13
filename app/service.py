@@ -10,7 +10,7 @@ import logging.handlers
 import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from app.analytics.aggregation import AnalysisResult, ETFReport, analyse
 from app.config import APP_NAME, APP_VERSION, SETTINGS, ensure_dirs
@@ -109,7 +109,7 @@ class AppService:
         # Anche il portafoglio vuoto si salva: prima, togliendo tutti gli ETF,
         # il file restava quello vecchio e alla riapertura gli ETF ricomparivano.
         try:
-            percorso = self.save_portfolio(self.autosave_path())
+            percorso = self.save_portfolio(self.autosave_path(), per_questo_pc=True)
         except Exception as exc:                      # noqa: BLE001
             log.warning("Salvataggio automatico del portafoglio non riuscito: %s", exc)
             return None
@@ -216,7 +216,7 @@ class AppService:
         if not p.exists():
             return False
         try:
-            self.load_portfolio(p)
+            self.load_portfolio(p, di_questo_pc=True)
         except Exception as exc:                      # noqa: BLE001
             log.warning("Portafoglio salvato non leggibile (%s): %s", p, exc)
             return False
@@ -525,17 +525,39 @@ class AppService:
         isin = (isin or "").strip().upper()
         return any(p.isin.upper() == isin for p in self.portfolio.positions)
 
-    def save_portfolio(self, path: str | Path) -> Path:
+    def save_portfolio(self, path: str | Path, *, per_questo_pc: bool = False) -> Path:
+        """Scrive il portafoglio in un file JSON, senza percorsi del PC (dalla 1.14.0);
+        con per_questo_pc=True, il salvataggio automatico, anche con quelli."""
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(self.portfolio.to_dict(), indent=2, ensure_ascii=False),
-                     encoding="utf-8")
+        dati = self.portfolio.to_dict(per_questo_pc=per_questo_pc)
+        p.write_text(json.dumps(dati, indent=2, ensure_ascii=False), encoding="utf-8")
         return p
 
-    def load_portfolio(self, path: str | Path) -> Portfolio:
+    def load_portfolio(self, path: str | Path, *, di_questo_pc: bool = False) -> Portfolio:
+        """Apre un portafoglio salvato. Il file può venire da chiunque: i percorsi scritti
+        dentro valgono solo per il salvataggio automatico (di_questo_pc=True)."""
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        self.set_portfolio(Portfolio.from_dict(data))
+        portafoglio = Portfolio.from_dict(data, di_questo_pc=di_questo_pc)
+        if not di_questo_pc:
+            self._ritrova_import_manuali(portafoglio, data)
+        self.set_portfolio(portafoglio)
         return self.portfolio
+
+    def _ritrova_import_manuali(self, portafoglio: Portfolio, data: dict) -> None:
+        """Dalla 1.14.0: un ETF che nel file risulta importato a mano usa il file importato
+        su QUESTO PC, se c'è; mai il percorso scritto nel file."""
+        importati = {str(p["isin"]).strip().upper() for p in data.get("positions", [])
+                     if p.get("import_manuale") or p.get("manual_file")}
+        for pos in portafoglio.positions:
+            if pos.isin not in importati:
+                continue
+            try:
+                salvato = self.store.latest_snapshot(pos.isin)
+            except Exception:                         # noqa: BLE001
+                continue
+            if salvato is not None and salvato.status == FetchStatus.MANUAL:
+                pos.manual_file = salvato.source_url or None
 
     # -------------------------------------------------------------- refresh
     def refresh_all(self, *, force: bool = False, offline: bool = False,
@@ -629,7 +651,7 @@ class AppService:
                 if salvato.snapshot is not None:
                     salvato.message = (
                         N_("File dell'import manuale non leggibile ({file}):").format(
-                            file=pos.manual_file) + " "
+                            file=PureWindowsPath(pos.manual_file).name) + " "
                         + N_("mostrati i dati importati in precedenza.") + " "
                         + (salvato.message or ""))
                     salvato.snapshot.message = salvato.message

@@ -1,6 +1,7 @@
 """Versione 1.13.0: il nome ImieiETF e la frase sull'aiuto dell'intelligenza artificiale.
 
-* app/config.py: versione 1.13.0; il nome visibile (NOME_PROGRAMMA) è «ImieiETF»; il nome
+* app/config.py: versione 1.13.0 o successiva (dalla 1.14.0 i controlli confrontano con
+  APP_VERSION invece di fissare 1.13.0); il nome visibile (NOME_PROGRAMMA) è «ImieiETF»; il nome
   tecnico APP_NAME resta «ETFPortfolioAnalyzer», e con lui la cartella dei dati (anche
   quella dell'app del Microsoft Store) e lo User-Agent con cui il programma si presenta
   ai siti: chi aggiorna ritrova portafogli, dati e impostazioni;
@@ -109,7 +110,9 @@ def _argomento_name(funzione: str) -> ast.expr:
 # ------------------------------------------------------------------ versione e nomi
 class TestVersioneENome:
     def test_versione(self):
-        assert APP_VERSION == "1.13.0"
+        # dalla 1.14.0: la 1.13.0 o una successiva (confronto numerico)
+        assert re.fullmatch(r"\d+\.\d+\.\d+", APP_VERSION)
+        assert tuple(int(x) for x in APP_VERSION.split(".")) >= (1, 13, 0)
 
     def test_nome_visibile(self):
         """Una parola sola, uguale in tutte le lingue: è un nome proprio."""
@@ -118,7 +121,7 @@ class TestVersioneENome:
         for lingua in LINGUE:
             i18n.imposta_lingua(lingua)
             titolo, testo = main_window.testo_informazioni()
-            assert "ImieiETF" in titolo and testo.startswith("<h3>ImieiETF 1.13.0</h3>")
+            assert "ImieiETF" in titolo and testo.startswith(f"<h3>ImieiETF {APP_VERSION}</h3>")
             assert "I miei ETF" not in titolo + testo
 
     def test_nome_tecnico_invariato(self):
@@ -143,8 +146,8 @@ class TestVersioneENome:
         emittenti e il robots.txt lo conoscono così."""
         from app.networking import robots
         agente = SETTINGS.user_agent
-        assert agente.startswith("ETFPortfolioAnalyzer/1.13.0")
-        assert agente == ("ETFPortfolioAnalyzer/1.13.0 (portfolio look-through tool; "
+        assert agente.startswith(f"ETFPortfolioAnalyzer/{APP_VERSION}")
+        assert agente == (f"ETFPortfolioAnalyzer/{APP_VERSION} (portfolio look-through tool; "
                           "contact: local user)")
         assert NOME_PROGRAMMA not in agente
         assert robots._token(agente) == robots.NOME_AGENTE
@@ -175,7 +178,8 @@ class TestBuildSpec:
 
     def test_proprieta_del_file(self):
         """I dati di versione di Windows (Proprietà > Dettagli), calcolati come nella build:
-        nome del prodotto ImieiETF, file originale ImieiETF.exe, versione 1.13.0."""
+        nome del prodotto ImieiETF, file originale ImieiETF.exe, versione del programma
+        (APP_VERSION: 1.13.0 o successiva)."""
         versioninfo = pytest.importorskip("PyInstaller.utils.win32.versioninfo")
         corpo = [n for n in _albero_spec().body
                  if (isinstance(n, ast.Assign) and any(isinstance(t, ast.Name)
@@ -191,7 +195,7 @@ class TestBuildSpec:
         assert voci["ProductName"] == voci["CompanyName"] == NOME_PROGRAMMA == "ImieiETF"
         assert voci["InternalName"] == "ImieiETF"
         assert voci["OriginalFilename"] == "ImieiETF.exe"
-        assert voci["FileVersion"] == voci["ProductVersion"] == "1.13.0"
+        assert voci["FileVersion"] == voci["ProductVersion"] == APP_VERSION
         assert voci["FileDescription"].startswith("ImieiETF - ")
         assert not any("ETFPortfolioAnalyzer" in v or "ETF Portfolio Analyzer" in v
                        for v in voci.values())

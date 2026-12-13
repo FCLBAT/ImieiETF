@@ -7,7 +7,17 @@ answers may take a while.
 
 ## Reporting a problem or proposing an idea
 
-Open an [issue](../../issues). Issues are public, so:
+Open an [issue](../../issues), or use *Help > Report a problem…* in the program (from
+version 1.14.0), which opens the same page with this project's form. Next to a warning
+about an issuer's source that does not work, the *Report a problem* link opens a new
+issue already filled in with the version, the issuer, the ISIN of that ETF and the text
+of the warning: check it before sending it. To send an issue you need a free GitHub account.
+
+Issues with the label `sentinella` are opened by the weekly automatic check of the
+project (the *sentinel*) when an issuer's site fails twice in a row: if you see the same
+problem, add a comment there instead of opening a new issue.
+
+Issues are public, so:
 
 - do **not** attach your portfolio, exports, PDF reports or screenshots showing your
   amounts;
@@ -18,7 +28,8 @@ Open an [issue](../../issues). Issues are public, so:
   one, the portable one or the Microsoft Store edition, your Windows version, the
   language of the program and the ISIN of the ETF that shows the problem.
 
-Security problems: see [SECURITY.md](SECURITY.md).
+Security problems: do **not** use a public issue or *Report a problem*; send a private
+report, as described in [SECURITY.md](SECURITY.md).
 
 ## How a change gets into the program
 
@@ -80,7 +91,19 @@ risposte possono farsi aspettare.
 
 ### Segnalare un problema o proporre un'idea
 
-Apri una segnalazione ([Issues](../../issues)). Le segnalazioni sono pubbliche, quindi:
+Apri una segnalazione ([Issues](../../issues)), oppure usa *Aiuto > Segnala un problema…*
+nel programma (dalla versione 1.14.0), che apre la stessa pagina con il modulo di questo
+progetto. Accanto a un avviso che dice che la fonte di un emittente non funziona, il
+collegamento «Segnala un problema» apre una segnalazione nuova già compilata con la
+versione, l'emittente, l'ISIN di quell'ETF e il testo dell'avviso: controllala prima di
+inviarla. Per inviare una segnalazione serve un account GitHub gratuito.
+
+Le segnalazioni con l'etichetta `sentinella` le apre il controllo automatico settimanale
+del progetto (la *sentinella*) quando il sito di un emittente non funziona due volte di
+fila: se vedi lo stesso problema, aggiungi lì un commento invece di aprire una
+segnalazione nuova.
+
+Le segnalazioni sono pubbliche, quindi:
 
 - **non** allegare il tuo portafoglio, le esportazioni, i report PDF o immagini in cui si
   leggono i tuoi importi;
@@ -91,7 +114,8 @@ Apri una segnalazione ([Issues](../../issues)). Le segnalazioni sono pubbliche, 
   installata, quella portatile o l'edizione del Microsoft Store, la versione di Windows,
   la lingua del programma e l'ISIN dell'ETF che mostra il problema.
 
-Problemi di sicurezza: vedi [SECURITY.md](SECURITY.md).
+Problemi di sicurezza: **non** usare una segnalazione pubblica né «Segnala un problema»;
+invia una segnalazione privata, come descritto in [SECURITY.md](SECURITY.md).
 
 ### Come una modifica entra nel programma
 

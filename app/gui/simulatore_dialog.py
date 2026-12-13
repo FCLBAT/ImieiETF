@@ -14,9 +14,10 @@ from html import escape
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout, QWidget,
+    QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from app.gui.testo_sicuro import PaginaSicura, semplice
 from app.i18n import N_, tr, tr_testo, trn
 from app.utils.formato import importo, numero, percentuale
 from app.utils.parsing import is_valid_isin, parse_importo
@@ -78,7 +79,7 @@ class SimulatoreDialog(QDialog):
         self.totali = QLabel("")
         sl.addWidget(self.totali)
         sp.addWidget(sinistra)
-        self.risultato = QTextBrowser()
+        self.risultato = PaginaSicura()
         self.risultato.setHtml("<p><i>" + tr("Modifica il portafoglio a sinistra e premi "
                                              "«Simula».") + "</i></p>")
         sp.addWidget(self.risultato)
@@ -253,7 +254,7 @@ class SimulatoreDialog(QDialog):
     def _progresso(self, i, n, isin, msg) -> None:
         if self._annulla is not None and self._annulla.is_set():
             return                        # resta il messaggio dell'interruzione
-        self.stato.setText(f"{isin}: {tr_testo(msg)} ({i}/{n})")
+        self.stato.setText(semplice(f"{isin}: {tr_testo(msg)} ({i}/{n})"))
 
     def interrompi(self) -> None:
         """Ferma i download della simulazione dopo l'ETF in corso (dalla 1.8.0)."""
@@ -298,7 +299,7 @@ class SimulatoreDialog(QDialog):
             return
         self.btn_simula.setEnabled(True)
         self.stato.setText(tr("Simulazione non riuscita."))
-        QMessageBox.warning(self, tr("Simulazione non riuscita"), messaggio)
+        QMessageBox.warning(self, tr("Simulazione non riuscita"), semplice(messaggio))
 
     def _fatto(self, sim) -> None:
         self._fine_lavoro()

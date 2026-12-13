@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from app.gui.testo_sicuro import semplice
 from app.i18n import tr, tr_testo
 from app.utils.formato import percentuale
 
@@ -104,8 +105,8 @@ class ConfrontoDialog(QDialog):
         try:
             c = self.service.confronta_etf(isins)
         except Exception as exc:                       # noqa: BLE001
-            self.avviso.setText(tr("Confronto non riuscito: {errore}",
-                                   errore=tr_testo(str(exc))))
+            self.avviso.setText(semplice(tr("Confronto non riuscito: {errore}",
+                                            errore=tr_testo(str(exc)))))
             return
         self.risultato = c
         while self.schede.count():

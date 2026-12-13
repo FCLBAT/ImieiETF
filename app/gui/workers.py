@@ -292,6 +292,31 @@ class AggiornaETFWorker(_Lavoro):
         return self.service.aggiorna_un_etf(self.isin, force=self.force)
 
 
+class AggiornamentiWorker(QRunnable):
+    """Dalla 1.14.0: chiede a GitHub il numero dell'ultima versione pubblicata
+    (app/aggiornamenti.py), senza fermare la finestra. finished: UltimaVersione;
+    failed: messaggio. Nessun dato del portafoglio, nessun database.
+
+    ``http``: client finto dei test; senza, il client HTTP del programma."""
+
+    def __init__(self, http=None):
+        super().__init__()
+        self.http = http
+        self.signals = WorkerSignals()
+
+    @Slot()
+    def run(self) -> None:
+        from app.aggiornamenti import chiedi_ultima_versione
+        try:
+            ultima = chiedi_ultima_versione(self.http)
+        except Exception as exc:                     # noqa: BLE001
+            # una rete assente non è un errore del programma: solo una riga nel registro
+            log.info("Controllo della versione nuova non riuscito: %s", exc)
+            _emetti(self.signals.failed, messaggio_errore(exc))
+        else:
+            _emetti(self.signals.finished, ultima)
+
+
 class CatalogoWorker(_Lavoro):
     """Ricostruisce l'inventario dei cataloghi ufficiali (dalla 1.6.0)."""
 

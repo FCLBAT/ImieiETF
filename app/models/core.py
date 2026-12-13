@@ -309,6 +309,23 @@ class HoldingsSnapshot:
                                     FetchStatus.CACHED_STALE})
 
 
+#: sigla di una valuta («EUR», «USD»; «GBX» sono i pence)
+_SIGLA_VALUTA = re.compile(r"[A-Z]{3}")
+
+
+def sigla_valuta(v: Any) -> str | None:
+    """"eur" -> "EUR"; None se non è una sigla di tre lettere (dato di un file)."""
+    testo = v.strip().upper() if isinstance(v, str) else ""
+    return testo if _SIGLA_VALUTA.fullmatch(testo) else None
+
+
+def _testo_breve(v: Any, massimo: int = 300) -> str | None:
+    """Testo letto da un file di portafoglio: una riga, di lunghezza limitata."""
+    if v is None or isinstance(v, (dict, list)):
+        return None
+    return " ".join(str(v).split())[:massimo] or None
+
+
 @dataclass
 class ValutazioneQuote:
     """Come è stato calcolato l'importo di una posizione espressa in quote (dalla 1.5.0).
@@ -342,7 +359,8 @@ class ValutazioneQuote:
             nav = float(d.get("nav"))
         except (TypeError, ValueError):
             return None
-        if not isfinite(nav) or nav <= 0 or not d.get("valuta"):
+        valuta = sigla_valuta(d.get("valuta"))
+        if not isfinite(nav) or nav <= 0 or valuta is None:
             return None
 
         def _d(v):
@@ -362,9 +380,10 @@ class ValutazioneQuote:
             cambio = float(cambio) if cambio is not None else None
         except (TypeError, ValueError):
             cambio = None
-        return ValutazioneQuote(nav=nav, valuta=str(d["valuta"]).upper(), data_nav=_d(d.get("data_nav")),
+        return ValutazioneQuote(nav=nav, valuta=valuta, data_nav=_d(d.get("data_nav")),
                                 cambio=cambio, data_cambio=_d(d.get("data_cambio")),
-                                fonte_nav=d.get("fonte_nav"), calcolato_il=_dt(d.get("calcolato_il")))
+                                fonte_nav=_testo_breve(d.get("fonte_nav")),
+                                calcolato_il=_dt(d.get("calcolato_il")))
 
 
 @dataclass
@@ -406,7 +425,14 @@ class Portfolio:
     def total_amount(self) -> float:
         return sum(p.amount for p in self.positions)
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, *, per_questo_pc: bool = False) -> dict[str, Any]:
+        """Il portafoglio come si scrive in un file JSON.
+
+        Dalla 1.14.0 i file salvati dall'utente, che si possono mandare ad altri, non
+        contengono i percorsi dei file importati a mano (dentro c'è il nome dell'utente
+        di Windows): resta scritto solo che l'ETF era importato a mano. I percorsi
+        stanno soltanto nel salvataggio automatico (per_questo_pc=True).
+        """
         out: dict[str, Any] = {
             "name": self.name,
             "currency": self.currency,
@@ -418,8 +444,10 @@ class Portfolio:
                 "amount": p.amount,
                 "label": p.label,
                 "provider_hint": p.provider_hint,
-                "manual_file": p.manual_file,
+                "manual_file": p.manual_file if per_questo_pc else None,
             }
+            if p.manual_file and not per_questo_pc:
+                voce["import_manuale"] = True
             if p.quote is not None:
                 voce["quote"] = p.quote
                 if p.valutazione is not None:
@@ -430,7 +458,7 @@ class Portfolio:
         return out
 
     @staticmethod
-    def from_dict(d: dict[str, Any]) -> "Portfolio":
+    def from_dict(d: dict[str, Any], *, di_questo_pc: bool = False) -> "Portfolio":
         """Portafoglio da un file JSON (dato NON fidato: può venire da chiunque).
 
         Dalla 1.7.0:
@@ -440,6 +468,13 @@ class Portfolio:
         - lo stesso ISIN ripetuto diventa UNA posizione (importi sommati):
           prima ogni riga era contata come un ETF a sé, con sovrapposizioni
           e contributi sbagliati.
+
+        Dalla 1.14.0:
+        - il percorso di un file ("manual_file") si legge solo dal salvataggio
+          automatico (di_questo_pc=True): quello scritto in un file ricevuto da altri
+          poteva portare Windows a collegarsi a un server scelto da chi l'ha scritto;
+        - la valuta è una sigla di tre lettere, altrimenti EUR; nomi ed etichette sono
+          testi di lunghezza limitata.
         """
         posizioni: list[PortfolioPosition] = []
         per_isin: dict[str, PortfolioPosition] = {}
@@ -458,9 +493,10 @@ class Portfolio:
             pos = PortfolioPosition(
                 isin=isin,
                 amount=float(p["amount"]),
-                label=p.get("label"),
-                provider_hint=p.get("provider_hint"),
-                manual_file=p.get("manual_file"),
+                label=_testo_breve(p.get("label")),
+                provider_hint=_testo_breve(p.get("provider_hint")),
+                manual_file=(str(p["manual_file"]) if di_questo_pc and p.get("manual_file")
+                             else None),
                 quote=quote,
                 valutazione=ValutazioneQuote.from_dict(p.get("valutazione")) if quote else None,
             )
@@ -480,8 +516,8 @@ class Portfolio:
             prima.manual_file = prima.manual_file or pos.manual_file
         obiettivi = d.get("obiettivi")
         return Portfolio(
-            name=d.get("name", N_("Portafoglio")),
-            currency=d.get("currency", "EUR"),
+            name=_testo_breve(d.get("name")) or N_("Portafoglio"),
+            currency=sigla_valuta(d.get("currency")) or "EUR",
             positions=posizioni,
             obiettivi=obiettivi if isinstance(obiettivi, dict) else {},
         )

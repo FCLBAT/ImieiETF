@@ -34,13 +34,13 @@
 ;
 ;  Si compila con COMPILA_SU_QUESTO_PC.bat o build.bat (tramite
 ;  tools\crea_installatore.bat), che passano:
-;    /DAppVer=1.13.0                      versione (da app/config.py)
+;    /DAppVer=1.14.0                      versione (da app/config.py)
 ;    /DSorgente=<cartella>                la build "a cartella" di PyInstaller
 ;    /DUscita=<cartella>                  dove scrivere il file di installazione
 ; ======================================================================
 
 #ifndef AppVer
-  #define AppVer "1.13.0"
+  #define AppVer "1.14.0"
 #endif
 #ifndef Sorgente
   #define Sorgente "..\dist_cartella\ImieiETF"

@@ -6,8 +6,9 @@ impostazioni, User-Agent. Qui si controlla:
 
 * il README: titolo e testo con ImieiETF, la riga sul nome tecnico in inglese e in
   italiano, il copyright con il nome nuovo, i file da scaricare con i nomi nuovi;
-* il CHANGELOG: la voce 1.13.0 in cima, «fino alla 1.12.0» nell'introduzione, la 1.12.0
-  senza «prima versione pubblica»;
+* il CHANGELOG: la voce 1.13.0 (in cima fino alla 1.14.0, poi sotto le voci delle
+  versioni più recenti), «fino alla 1.12.0» nell'introduzione, la 1.12.0 senza «prima
+  versione pubblica»;
 * gli altri documenti pubblici (informativa sulla privacy, politica di firma, come
   contribuire, sicurezza, come funziona il programma): nome visibile, nomi dei file e
   nome tecnico spiegato dove compare lo User-Agent o la cartella dei dati;
@@ -98,7 +99,9 @@ def test_il_nome_visibile_e_quello_tecnico_in_app_config():
     configurazione = _leggi("app/config.py")
     assert re.search(r'^NOME_PROGRAMMA = "ImieiETF"$', configurazione, re.M)
     assert re.search(r'^APP_NAME = "ETFPortfolioAnalyzer"$', configurazione, re.M)
-    assert re.search(r'^APP_VERSION = "1\.13\.0"$', configurazione, re.M)
+    # dalla 1.13.0 in poi (la versione cresce: il nome resta)
+    versione = re.search(r'^APP_VERSION = "(\d+)\.(\d+)\.(\d+)"$', configurazione, re.M)
+    assert versione and tuple(map(int, versione.groups())) >= (1, 13, 0)
     # lo strumento di PREPARA_REPOSITORY.bat legge lo stesso nome, senza importare il
     # programma (lo usa nel riepilogo, per il «Summary» di GitHub Desktop)
     assert pr._nome_programma() == NOME
@@ -156,11 +159,23 @@ def _sezione(testo: str, versione: str) -> str:
     return testo[inizio:fine if fine > 0 else len(testo)]
 
 
-def test_changelog_voce_1_13_0_in_cima():
+def test_changelog_voce_1_13_0():
     testo = _leggi("CHANGELOG.md")
     titoli = re.findall(r"^## .*$", testo, re.M)
-    assert titoli[0] == "## 1.13.0 (08/12/2026): nuovo nome ImieiETF, prima versione pubblica"
-    assert titoli[1] == "## 1.12.0 (07/12/2026): scelta della lingua all'avvio, licenza MIT"
+    voce_1_13_0 = "## 1.13.0 (08/12/2026): nuovo nome ImieiETF, prima versione pubblica"
+    assert voce_1_13_0 in titoli
+    posto = titoli.index(voce_1_13_0)
+    assert titoli[posto + 1] == ("## 1.12.0 (07/12/2026): scelta della lingua all'avvio, "
+                                 "licenza MIT")
+    # in cima fino alla 1.14.0; sopra, dopo, solo le voci delle versioni più recenti, dalla
+    # più recente
+    sopra = []
+    for titolo in titoli[:posto]:
+        numeri = re.match(r"## (\d+)\.(\d+)\.(\d+) \(", titolo)
+        assert numeri, titolo
+        sopra.append(tuple(map(int, numeri.groups())))
+    assert all(versione > (1, 13, 0) for versione in sopra), sopra
+    assert sopra == sorted(sopra, reverse=True), sopra
     introduzione = _piano(testo[:testo.index("\n## ")])
     assert "Le versioni fino alla 1.12.0 non sono state pubblicate su GitHub" in introduzione
     assert "fino alla 1.11.0" not in introduzione

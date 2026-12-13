@@ -2,7 +2,8 @@
 
 Scarica il robots.txt di ciascun sito, con lo stesso User-Agent del programma,
 e controlla se gli INDIRIZZI REALMENTE USATI dai provider, dalle pagine degli
-emittenti, dai cambi BCE e dalle notizie sono consentiti. Le regole sono quelle
+emittenti, dai cambi BCE, dalle notizie e (dalla 1.14.0) dall'avviso di versione
+nuova (api.github.com) sono consentiti. Le regole sono quelle
 che il programma applica a ogni richiesta dalla 1.11.0 (app/networking/robots.py,
 RFC 9309: regola più lunga, Allow a parità, "*" e "$", query compresa).
 
@@ -150,6 +151,15 @@ def _notizie() -> list[tuple[str, str, str, bool]]:
     return [("notizie", f.nome, f.feed, True) for f in FONTI]
 
 
+def _github() -> list[tuple[str, str, str, bool]]:
+    """Dalla 1.14.0: l'avviso di versione nuova chiede a GitHub il numero dell'ultima
+    versione, al massimo una volta al giorno. L'indirizzo del progetto è scritto in un
+    posto solo (REPOSITORY_GITHUB in app/config.py): qui si usa quello che usa il
+    programma, API_ULTIMA_VERSIONE."""
+    from app.config import API_ULTIMA_VERSIONE
+    return [("github", "ultima versione del programma", API_ULTIMA_VERSIONE, True)]
+
+
 def scarica_robots(origine: str) -> tuple[str, str | None]:
     """(esito, testo). Stesse regole del programma: 4xx = nessun divieto."""
     try:
@@ -168,7 +178,7 @@ def main() -> int:
     cache: dict[str, tuple[str, RegoleRobots | None]] = {}
     righe = []
     problemi = []
-    for fonte, uso, url, automatico in PERCORSI + _notizie():
+    for fonte, uso, url, automatico in PERCORSI + _notizie() + _github():
         parti = urlsplit(url)
         origine = f"{parti.scheme}://{parti.netloc}"
         if origine not in cache:

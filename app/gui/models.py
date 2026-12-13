@@ -6,6 +6,8 @@ from typing import Any, Callable, Sequence
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QColor
 
+from app.gui.testo_sicuro import semplice
+
 ROLE_SORT = int(Qt.ItemDataRole.UserRole) + 1
 ROLE_OBJECT = int(Qt.ItemDataRole.UserRole) + 2
 
@@ -94,9 +96,9 @@ class ObjectTableModel(QAbstractTableModel):
             if c.tooltip is not None:
                 testo = c.tooltip(obj)
                 if testo:
-                    return testo
+                    return semplice(testo)
             v = c.getter(obj)
-            return c.fmt(v) if c.fmt else ("" if v is None else str(v))
+            return semplice(c.fmt(v) if c.fmt else v)
         if role == Qt.ItemDataRole.EditRole and c.editor is not None:
             if c.edit_value is not None:
                 return c.edit_value(obj)

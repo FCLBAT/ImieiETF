@@ -115,7 +115,9 @@ volte durante lo sviluppo:
 Quando succede, il programma **non si rompe**: quel provider fallisce, gli altri
 ETF continuano a funzionare, viene mostrato l'ultimo dato in cache con la sua
 data e il motivo del fallimento. I test live (`tools/live_check.py`) servono
-proprio a rilevare questi cambiamenti.
+proprio a rilevare questi cambiamenti. Dalla 1.14.0 li cerca anche, ogni settimana, la
+sentinella del progetto su GitHub (§21-quater), e accanto all'avviso di guasto di una
+fonte c'è il collegamento «Segnala un problema».
 
 ---
 
@@ -551,6 +553,47 @@ dal sito. La riga è in *Fonti verificate* come «non automatizzabile».
   Windows cancella la sua cartella dei dati senza chiedere, compreso il portafoglio
   salvato automaticamente: i file salvati altrove (per esempio in Documenti) restano.
 
+## 21-quater. Versioni nuove, «Segnala un problema» e sentinella (dalla 1.14.0)
+
+- **Il programma avvisa, ma non si aggiorna da solo.** Al massimo una volta al giorno,
+  pochi secondi dopo l'apertura, chiede a GitHub il numero dell'ultima versione e, se ce
+  n'è una più recente, lo dice e offre di aprire la pagina di download: scaricare e
+  installare la versione nuova resta da fare a mano, come prima. Senza rete o se GitHub non
+  risponde l'avviso non arriva (il controllo automatico ci riprova in un altro giorno), e
+  *Aiuto > Controlla aggiornamenti…* dice che non è stato possibile controllare. Con la
+  casella spenta in Impostazioni, o se in quel momento è già stata scelta la Modalità
+  offline, il controllo automatico non parte; *Aiuto > Controlla aggiornamenti…* invece
+  controlla lo stesso, perché lo chiedi tu. GitHub accetta un numero limitato di
+  richieste anonime all'ora dallo stesso indirizzo IP: dietro una rete condivisa da molti
+  (per esempio quella di un ufficio) il controllo può non riuscire. Nell'edizione del
+  Microsoft Store il programma non controlla: gli aggiornamenti arrivano dallo Store.
+- **«Segnala un problema» richiede un account GitHub** (gratuito), e la segnalazione è
+  pubblica. Il collegamento compare solo accanto agli avvisi di guasto di una fonte
+  automatica: per un dato che sembra sbagliato ma è stato scaricato senza errori, o per un
+  emittente con il solo import manuale, si usa *Aiuto > Segnala un problema…* e si
+  descrive il problema a mano. Il testo già scritto è nella lingua del programma.
+- **La sentinella prova 2 ETF per emittente.** Scopre i guasti che riguardano tutto un
+  emittente (il sito cambia indirizzo o formato, risponde con un errore, il `robots.txt`
+  aggiunge un divieto), non quelli che riguardano solo fondi diversi dai due provati o un
+  tipo di fondo che non prova: un guasto di quei fondi lo scopre chi li usa, e può
+  segnalarlo con «Segnala un problema». Non prova la scelta dell'emittente a partire
+  dall'ISIN: chiama direttamente l'emittente atteso. Gira una volta alla settimana, quindi
+  un guasto può restare senza segnalazione automatica fino a sette giorni (di più se la
+  corsa di quella settimana non è affidabile, qui sotto); un errore che passa entro la
+  seconda prova, 15 minuti dopo la prima, non apre segnalazioni. Non prova gli emittenti
+  con il solo import manuale (Xtrackers, UBS, WisdomTree, Fidelity).
+- **La sentinella gira dai server di GitHub**, che possono ricevere dai siti risposte
+  diverse da quelle che riceve un PC di casa (un sito può limitare le richieste che
+  arrivano dai centri dati): un «guasto» segnalato dalla sentinella va ricontrollato dal
+  programma su un PC prima di correggere il codice, e le sue segnalazioni lo ricordano. Se
+  la prova non è affidabile (un errore della sentinella stessa, oppure tutti gli emittenti
+  guasti insieme, quasi sempre per la rete della macchina di GitHub) la corsa finisce in
+  rosso e non apre, non commenta e non chiude segnalazioni: quella settimana anche i
+  guasti veri restano senza segnalazione automatica. GitHub può far partire la corsa del
+  lunedì in ritardo, anche di qualche ora. GitHub spegne i flussi programmati di un
+  repository pubblico dopo 60 giorni senza attività: da allora la sentinella non gira
+  finché l'autore non la riattiva.
+
 ## 22. Cosa NON è stato verificato
 
 - Invesco, Franklin Templeton e VanEck (dal solo ISIN) sono supportati dal
@@ -564,3 +607,6 @@ dal sito. La riga è in *Fonti verificate* come «non automatizzabile».
   (cartella dei dati, impostazioni, finestre «Salva») usano funzioni di Windows
   simulate; la prova del programma avviato come app in pacchetto si fa a mano, sul PC,
   prima dell'invio allo Store.
+- Avviso di versione nuova, «Segnala un problema» e sentinella (dalla 1.14.0): le prove
+  automatiche non usano la rete e simulano le risposte di GitHub e dei siti degli
+  emittenti. La sentinella vera gira solo su GitHub, dopo la pubblicazione.

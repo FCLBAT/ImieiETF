@@ -25,10 +25,11 @@ from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QMenu, QProgressBar,
-    QPushButton, QSplitter, QTableView, QTextBrowser, QVBoxLayout,
+    QPushButton, QSplitter, QTableView, QVBoxLayout,
 )
 
 from app.gui.models import Column, ObjectTableModel, SortFilterProxy
+from app.gui.testo_sicuro import PaginaSicura
 from app.i18n import N_, tr, tr_testo, trc, trn
 from app.notizie.fonti import FONTI, LINGUE as _LINGUE, PER_CHIAVE, TIPI
 from app.notizie.lettore import dominio_ammesso
@@ -280,7 +281,7 @@ class NotizieDialog(QDialog):
         self.vista.selectionModel().currentRowChanged.connect(lambda *_: self._mostra_dettaglio())
         self.vista.setAccessibleName(tr("Elenco delle notizie"))
 
-        self.dettaglio = QTextBrowser()
+        self.dettaglio = PaginaSicura()
         self.dettaglio.setOpenLinks(False)
         self.dettaglio.anchorClicked.connect(self._apri_url)
         self.dettaglio.setAccessibleName(tr("Dettaglio della notizia"))
@@ -600,7 +601,7 @@ class NotizieDialog(QDialog):
         d.setWindowTitle(tr("Fonti delle notizie"))
         d.resize(980, 640)
         lay = QVBoxLayout(d)
-        b = QTextBrowser()
+        b = PaginaSicura()
         b.setOpenLinks(False)
         b.anchorClicked.connect(self._apri_url)
         e = html.escape

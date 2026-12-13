@@ -26,15 +26,17 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-    QPushButton, QSplitter, QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser,
+    QPushButton, QSplitter, QTableView, QTableWidget, QTableWidgetItem, QTabWidget,
     QVBoxLayout, QWidget,
 )
 
 from app.gui.charts import HBarChart, top_n_with_other
 from app.gui.models import Column, ObjectTableModel, SortFilterProxy
+from app.gui.testo_sicuro import PaginaSicura, semplice
 from app.i18n import N_, maiuscola_iniziale, minuscola_iniziale, tr, tr_testo
 from app.utils import formato
 from app.utils.formato import accenti, importo, numero, percentuale
+from app.utils.parsing import e_indirizzo_web
 
 
 def _tabella(view: QTableView, stretch: int | None = 0) -> None:
@@ -148,7 +150,8 @@ class ETFDetailDialog(QDialog):
         return self.richiesta
 
     def in_caricamento(self, testo: str | None = None) -> None:
-        self.stato.setText(tr("Caricamento dei dati dell'ETF...") if testo is None else testo)
+        self.stato.setText(tr("Caricamento dei dati dell'ETF...") if testo is None
+                           else semplice(testo))
         self.stato.setStyleSheet("padding:4px 8px; border-radius:4px; background:#e0f2fe; color:#0f172a;")
         self.stato.setVisible(True)
         if self.scheda is None:
@@ -156,7 +159,7 @@ class ETFDetailDialog(QDialog):
         self.btn_aggiorna.setEnabled(False)
 
     def errore(self, testo: str) -> None:
-        self.stato.setText(testo)
+        self.stato.setText(semplice(testo))
         self.stato.setStyleSheet("padding:4px 8px; border-radius:4px; background:#fee2e2;"
                                  "color:#991b1b;")
         self.stato.setVisible(True)
@@ -194,7 +197,7 @@ class ETFDetailDialog(QDialog):
         # Solo una pagina web vera: per alcuni emittenti le fonti sono servizi dati.
         self.btn_pagina.setEnabled(bool(url))
         self.btn_pagina.setToolTip(
-            str(url) if url else tr("Per questo emittente il programma non conosce l'indirizzo "
+            semplice(url) if url else tr("Per questo emittente il programma non conosce l'indirizzo "
                                     "della pagina del fondo (le sue fonti sono servizi dati): "
                                     "cerca l'ISIN sul sito dell'emittente."))
         corrente = self.schede.tabText(self.schede.currentIndex()) if self.schede.count() else ""
@@ -214,13 +217,13 @@ class ETFDetailDialog(QDialog):
 
     def _costruisci_schede(self) -> None:
         s = self.scheda
-        self.descrizione = QTextBrowser()
+        self.descrizione = PaginaSicura()
         self.descrizione.setOpenExternalLinks(True)
         self.descrizione.setHtml(self._html_descrizione())
         self.schede.addTab(self.descrizione, tr("Descrizione"))
 
         if not s.composizione_mostrata:
-            msg = QTextBrowser()
+            msg = PaginaSicura()
             msg.setOpenExternalLinks(True)
             corpo = ("<h3>" + tr("Esposizione economica non disponibile") + "</h3>"
                      f"<p>{escape(_testo(s.motivo_non_mostrata))}</p>")
@@ -629,7 +632,7 @@ class ETFDetailDialog(QDialog):
             pezzi.append(tr("<b>Elenco parziale</b>: l'emittente pubblica solo le prime voci."))
         if r.note:
             pezzi += [escape(tr_testo(n)) for n in r.note[:3]]
-        if r.fonte_url:
+        if e_indirizzo_web(r.fonte_url):
             pezzi.append(tr("Fonte: <a href='{url}'>{url}</a>", url=escape(r.fonte_url)))
         testa = QLabel(" ".join(pezzi))
         testa.setTextFormat(Qt.TextFormat.RichText)

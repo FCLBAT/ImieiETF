@@ -28,13 +28,28 @@
 <body>
 
 <h1>ImieiETF - User guide</h1>
-<p class="sotto">Version 1.13.0. This guide describes all the program's features, in the order in
+<p class="sotto">Version 1.14.0. This guide describes all the program's features, in the order in
 which you use them. It opens with the <b>Guide</b> button or the <b>F1</b> key; in the version
 installed with the installer it also opens in the browser, from the <i>ImieiETF -
 Guide</i> icon in the Start menu (the icon has its name and its guide in the language chosen in the
 installer).</p>
 
 <table width="100%" cellspacing="0" cellpadding="0"><tr><td class="box" bgcolor="#ecfdf5">
+<b>What's new in 1.14.0 (12/12/2026).</b> The program <b>tells you when a new version comes
+out</b>: at most once a day it asks GitHub for the number of the latest version, without sending any
+data, and if there is a more recent one it says so in the <i>New version available</i> window. It
+does not install anything by itself; you can also check straight away with
+<i>Help &gt; Check for updates…</i> and switch the check off in <b>Settings</b>
+(<a href="#installazione">chapter 2</a>).
+New <i>Help &gt; Report a problem…</i> menu item and, next to the alerts about a failure of an
+automatic source, the <b>Report a problem</b> link, which prepares a report on the project page with
+the text already written (<a href="#avvisi">chapter 12</a>). Every week an automatic
+<b>sentinel</b> of the project, on GitHub, tries the sources of every issuer with automatic updates
+and warns the author if one stops working: it does not use your PC or your
+data. Better <b>security</b>: text that comes from websites and imported files is always shown as plain
+text, and two libraries have been updated because they had known security flaws. Exported files and
+saved portfolios <b>no longer contain paths of your PC</b>, which include your Windows user name
+(<a href="#salvare">chapter 33</a>).<br><br>
 <b>What's new in 1.13.0 (08/12/2026).</b> The program has a new name: it is called <b>ImieiETF</b>
 (it used to be called ETF Portfolio Analyzer) and does the same things as before. If you update with
 the <b>installer</b>, the old program is replaced and the Start menu icons (and the desktop one, if you
@@ -252,7 +267,7 @@ will find everything as you left it (<a href="#automatico">chapter 10</a>).</p>
 they do the same things and use the same data.</p>
 <table class="t" width="100%">
 <tr><th>Version</th><th>How to use it</th><th>Best for</th></tr>
-<tr><td><b>Installer</b><br><i>ImieiETF_Setup_1.13.0.exe</i></td>
+<tr><td><b>Installer</b><br><i>ImieiETF_Setup_1.14.0.exe</i></td>
 <td>Double-click it, choose the language (the Windows language is suggested) and click <b>Next</b>
 until <b>Finish</b>. If you have never used the program before with your Windows user account, the
 language you choose also applies to the program, which does not ask for it again when it first
@@ -269,8 +284,9 @@ you like, even on a USB stick.</td>
 <td>PCs where you do not want to, or cannot, install programs; quick trials.</td></tr>
 </table>
 <ul>
-  <li>An internet connection is needed only to download data. There is no account to create and no
-      personal data is sent (<a href="#dati">chapter 42</a>).</li>
+  <li>An internet connection is needed only to download data and to find out whether there is a new
+      version of the program. There is no account to create and no personal data is sent
+      (<a href="#dati">chapter 42</a>).</li>
   <li>The first time, Windows may show <i>“Windows protected your PC”</i> (SmartScreen), both for
       the installer and for the portable file, because the files of this version do not have a
       digital signature. Click <b>More info</b> and then <b>Run anyway</b>. The warning does not
@@ -328,14 +344,40 @@ next time the program opens. Afterwards you can change the language whenever you
 <h3>Updating the program to a new version</h3>
 <p>The program does not update itself: new versions are downloaded from the project page on GitHub
 (its address is in the “Source code” line of THIRD_PARTY_NOTICES.txt, in Help &gt; About the
-program &gt; Licences). To find out when one comes out, use <b>Watch &gt; Custom &gt; Releases</b>
+program &gt; Licences). When one comes out, since 1.14.0 the program tells you
+(<i>New version</i>, below); on GitHub you can also use <b>Watch &gt; Custom &gt; Releases</b>
 at the top of that page (you need a GitHub account). Installed version: run the installer of the new version, which installs over the
 previous one, in the same folder (if the program is open, the installer offers to close it). Portable
 version: replace the file <i>ImieiETF.exe</i> with the new one. In both cases your portfolio, downloaded
 data and settings are kept: they are in your user's data folder, not in the program.
 The first time you start a version that contains a revised guide, the guide opens on its own,
 once. The version and build date are always shown at the bottom right of the window.</p>
-<p><b>From a previous version</b> there is nothing to do: 1.13.0 reads the same saved data and, the
+<p><b>New version.</b> At most once a day, shortly after the program opens and without slowing it
+down, the program asks GitHub for the number of the latest published version. If it is more recent
+than the one you are using, the <b>New version available</b> window appears, saying which version is
+available and which one you are using; the window does not block the program. It has three
+buttons:</p>
+<ul>
+  <li><b>Open the download page</b>: opens in the browser the page of the new version, on the
+      project page on GitHub, where you download the installer or the portable file;</li>
+  <li><b>Not now</b>: closes the window; the notice appears again at the check on another day;</li>
+  <li><b>Skip this version</b>: the automatic check no longer tells you about that version; it
+      tells you again when an even more recent one comes out.</li>
+</ul>
+<p>The program does not download or install anything by itself. To update, with the installed
+version run the installer of the new version, which installs over the previous version; with the
+portable version replace the file <i>ImieiETF.exe</i> with the new one. With
+<i>Help &gt; Check for updates…</i> the check is made straight away, even if it has already been
+made today, and an answer always appears: the new version window, <i>You are already using the
+latest version</i> (with its number) or <i>It was not possible to check for a new version. Try
+again later.</i> The automatic check runs only once, a few seconds after the program opens, and
+does not run if by then you have already chosen <b>Offline mode</b>; to turn it off for good,
+untick <b>Check once a day for a new version</b> in
+<a href="#impostazioni">Settings</a>; what GitHub receives is explained in
+<a href="#dati">chapter 42</a>. If you installed the program from the Microsoft Store there is no
+such check, because new versions arrive from the Store: <i>Help &gt; Check for updates…</i>
+answers <i>In this edition, updates come from the Microsoft Store.</i></p>
+<p><b>From a previous version</b> there is nothing to do: 1.14.0 reads the same saved data and, the
 first time it opens, only asks for the language, once, if you had not already chosen it with 1.12.0
 (1.7.0 added the news archive, file
 <i>cache\notizie.json</i>, which earlier versions simply ignore if reopened). Before updating, you
@@ -374,7 +416,10 @@ same sentence also appears in the <i>Help &gt; About the program</i> window.</p>
       It can also be opened from the keyboard: <span class="k">Alt</span>, then the underlined letter.
       <i>Help &gt; About the program</i> shows the version and build date, the licence, the
       sentence about the help of artificial intelligence and the <b>Licences</b> button
-      (<a href="#licenze">chapter 2</a>).</li>
+      (<a href="#licenze">chapter 2</a>). <i>Help &gt; Check for updates…</i> checks straight
+      away whether there is a new version of the program (<a href="#installazione">chapter 2</a>);
+      <i>Help &gt; Report a problem…</i> opens in the browser the page for writing a report on
+      the project page (<a href="#faq">chapter 41</a>).</li>
   <li><b>Button bar</b>: all the actions (<a href="#barra">chapter 4</a>). Resting the
       mouse on a button shows a short explanation, with its shortcut key.</li>
   <li><b>PORTFOLIO panel</b>: the search box, the number of ETFs with the total, and the
@@ -447,7 +492,7 @@ second has import, saving, export, references and the guide.</p>
 exports, Exit), <i>Portfolio</i> (add, edit, remove, undo removal, details,
 search), <i>Data</i> (update, force download, offline mode, analyse), <i>Tools</i>
 (simulator, comparison, catalogue, news, verified sources, settings) and <i>Help</i> (guide,
-about the program).</p>
+check for updates, report a problem, about the program).</p>
 <p>While the program is working (update, analysis, export, report), the buttons that could
 interfere are disabled and become active again on their own at the end; <b>Remove</b>,
 <b>Remove all</b>, <b>Details</b>, <b>ETF catalogue...</b>, <b>ETF news</b>,
@@ -757,6 +802,8 @@ in the Countries and Sectors tabs. <b>They are never used in the calculations.</
   <li><b>A suspicious file</b> (abnormal sum of weights, a file belonging to another ETF) does not replace the good
       data already saved, and neither does data with an older date.</li>
 </ul>
+<p>Next to the alert about a failed automatic source there is the <b>Report a problem</b> link,
+which prepares a report for the author (<a href="#avvisi">chapter 12</a>).</p>
 <h3>Force download</h3>
 <p>Saves the files again even if they have not changed and immediately rereads the fund pages (TER, NAV,
 description) and the tables in the Official data tab, without waiting for the 20 hours. It does not make the data
@@ -794,6 +841,9 @@ data already downloaded remains saved.</p>
   <li><b>Daily snapshot</b>: after each analysis with data, the program keeps a snapshot of the
       portfolio made up only of percentages, for the Changes tab
       (<a href="#variazioni">chapter 24</a>).</li>
+  <li><b>New version</b>: at most once a day it checks whether a new version of the program has
+      come out and, if there is one, tells you; it does not download or install anything
+      (<a href="#installazione">chapter 2</a>).</li>
   <li><b>Automatic clean-up</b>, so that nothing unnecessary is kept:
       <ul>
         <li>for each ETF only the <b>latest version</b> of the data and of the downloaded file is kept: when
@@ -926,6 +976,34 @@ and how much consists of bonds held inside equity ETFs.</p>
 <tr><td>Closure or merger</td><td>High</td><td><i>no longer in the issuer's catalogue</i>: the ETF was in an earlier reading of its issuer's catalogue and is missing from the last complete reading. Applies to the issuers whose whole catalogue the program reads: iShares, Amundi, Vanguard, SPDR, HSBC and Franklin Templeton.</td><td>Check on the issuer's website or ask your bank or broker. If the fund has been closed, remove the ETF with Remove; if it has been merged, add the fund that absorbs it and remove this one.</td></tr>
 <tr><td>Closure or merger</td><td>Medium</td><td><i>a news item mentions a closure or merger</i>: a news item from the last 120 days mentions the ETF and, in the same sentence or in the headline, talks about a closure, liquidation or merger. The headlines of the news items (up to three) appear below the explanation.</td><td>Read the news item in ETF news and check on the issuer's website.</td></tr>
 </table>
+<h3>Reporting a failed source</h3>
+<p>Next to the alerts that show a <b>failure of an automatic source</b> (the download did not
+succeed, the issuer's file cannot be read or is not valid, the website responds with an error) there
+is the <b>Report a problem</b> link: on the Dashboard, in the <i>Alerts, most severe first</i> panel,
+and in the alerts window, in the explanation of the selected alert. It is not there for ETFs that are
+updated only with Manual import, for data that is merely old, for closures and mergers, for connection
+problems that may depend on your PC or on the network, after Offline mode or for informational
+alerts.</p>
+<ul>
+  <li>The link opens in the browser the page of a <b>new report</b> on the project page on GitHub,
+      with the title and text already written in the language of the program: program version,
+      issuer, ETF ISIN, text of the alert and date. It contains no amounts, none of the other ETFs
+      in the portfolio and no names of files or folders on your PC.</li>
+  <li>The report is <b>public</b>: anyone can read it. Before sending it, check the text and remove
+      anything you do not want to show; the sentence at the top of the text reminds you too:
+      <i>Check the text before sending: the report is public.</i> It is not published until you
+      send it.</li>
+  <li>To send it you need a <b>GitHub account</b>, which is free: if you are not signed in, GitHub
+      asks you to sign in or to create one.</li>
+  <li>A <b>security</b> problem must not be described in a public report: on the project page open
+      the <b>Security</b> tab and choose <b>Report a vulnerability</b>, a private report between you
+      and the author.</li>
+  <li>Meanwhile the program keeps working: for that ETF it uses the <b>last saved data</b>, if
+      there is any, with its date, and you can always update it with
+      <a href="#import">Manual import</a>.</li>
+</ul>
+<p>For a problem that does not concern a source, use <i>Help &gt; Report a problem…</i>
+(<a href="#faq">chapter 41</a>).</p>
 <h3>Closed or merged ETFs</h3>
 <p>An issuer can <b>close</b> an ETF, that is, liquidate it and pay back the value of the units, or
 <b>merge</b> it into another fund, to which the units are transferred. It usually informs holders
@@ -1784,8 +1862,9 @@ remains until the issuer publishes more recent data.</p>
   <li>There is no need to save: the program automatically saves the last portfolio and reopens it
       at startup (<a href="#automatico">chapter 10</a>).</li>
   <li><b>Save portfolio</b> (<span class="k">Ctrl+S</span>) creates a <i>.json</i> file with ISINs,
-      amounts, any units (with the last calculation from the NAV), hints, targets and, for manually imported
-      ETFs, the path of the file used. It is useful for keeping several portfolios (e.g. “mine” and
+      amounts, any units (with the last calculation from the NAV), hints and targets. Since 1.14.0 it
+      contains no paths of your PC: for a manually imported ETF it only says that the data come from a
+      file, and on another PC they have to be imported again. It is useful for keeping several portfolios (e.g. “mine” and
       “family”) or as a backup copy. The window proposes the <i>portfolios</i> folder (if you
       installed the program from the Microsoft Store, the <i>Documents</i> folder:
       <a href="#dati">chapter 42</a>).</li>
@@ -1969,6 +2048,7 @@ expect from each one.</p>
 <tr><td>Also read ETF news with “Update data”</td><td>After each successful update, rereads the news sources in the background (at most every 2 hours), so that the <b>ETF news (N)</b> button flags new news about the portfolio even without opening the window (<a href="#notizie">chapter 26</a>). Enabled; turn it off if you want the program to contact the news sources only when you open the window.</td></tr>
 <tr><td>Language</td><td>Language of windows, messages, alerts, PDF reports, exports and guide: Italiano, English, Français, Deutsch or Español (initially the one chosen the first time the program opened or in the installer, <a href="#lingua-avvio">chapter 2</a>). Changed here, it takes effect when the program is restarted: after <b>OK</b> the program offers <b>Restart now</b> or <b>Later</b>. Saved data and portfolios do not change.</td></tr>
 <tr><td>Show the language choice at every startup</td><td>When ticked, every time it opens the program asks for the language before showing the main window; when unticked, it asks only the first time (disabled). It is the same <b>Show this choice at every startup</b> tick box as in the language choice window (<a href="#lingua-avvio">chapter 2</a>). It takes effect from the next time the program opens; the choice does not appear in the restart offered after a change of language.</td></tr>
+<tr><td>Check once a day for a new version</td><td>When ticked, at most once a day, shortly after the program opens, the program checks whether a new version has come out and, if there is one, says so in the <b>New version available</b> window (<a href="#installazione">chapter 2</a>). The note of the tick box says: <i>The program only asks GitHub for the number of the latest version: it sends no data.</i> Enabled; switch it off if you do not want the program to ask by itself: you can always check with <i>Help &gt; Check for updates…</i>. In the Microsoft Store edition the tick box is not there: updates come from the Store.</td></tr>
 </table>
 <p>Settings take effect immediately when you press <b>OK</b> (the language after a restart), and they are remembered after the
 program is closed. The yellow threshold must be greater than the green one: otherwise a message says so and
@@ -2252,14 +2332,18 @@ With the portable version, the first few seconds are spent extracting the progra
 also starts at launch, the results from the saved data appear immediately and
 the update continues while you work.</p>
 <p><b>Can I give the program to someone else?</b><br>
-Yes: all you need is the installer <i>ImieiETF_Setup_1.13.0.exe</i> or the portable file
+Yes: all you need is the installer <i>ImieiETF_Setup_1.14.0.exe</i> or the portable file
 <i>ImieiETF.exe</i>. Neither contains anything from your
 portfolios: your ETFs and your amounts stay only in your Windows user's data folder
 (<a href="#dati">chapter 42</a>), which should not be sent.</p>
 <p><b>I opened the program twice.</b><br>
 It is better to use only one window at a time: the two copies use the same saved data.</p>
 <p><b>Something is not working.</b><br>
-You can report it on the project page, where reports are public. Say, in English or Italian, which
+You can report it on the project page, where reports are public:
+<i>Help &gt; Report a problem…</i> opens in the browser the page of a new report (to send it you
+need a GitHub account, which is free). For a failed source, use instead the <b>Report a problem</b>
+link next to the alert, which already writes the useful details; for a security problem, use the
+private report (<a href="#avvisi">chapter 12</a>). Say, in English or Italian, which
 version you use (you will find it in <i>Help &gt; About the program</i> and at the bottom right of
 the window), whether it is the installed, the portable or the Microsoft Store version, your version
 of Windows, the language of the program and the ISIN of the ETF that shows the problem. The operations log (the <i>app.log</i> file in the
@@ -2313,8 +2397,16 @@ attach the portfolio, exports, reports or images in which your amounts can be re
       only the ISINs of the ETFs. When you open <b>ETF news</b>, and after <b>Update data</b> unless you
       have turned this off in Settings, it also reads the public feeds of the sources listed in
       <a href="#notizie">chapter 26</a>, with requests that are the same for everyone (no ISIN, no
-      amount). Your amounts, units, targets and broker files never leave your
-      PC.</li>
+      amount). At most once a day it also asks <b>GitHub</b>, where the program is published, only
+      for the number of the latest version (<a href="#installazione">chapter 2</a>): the request is
+      the same for everyone and contains no data (no ISIN, no amount, no portfolio); like any
+      website, GitHub sees the IP address of the connection and the technical name and version of
+      the program. It does not make this request by itself if, a few seconds after the program
+      opens, you have already chosen Offline mode, if you have unticked the box in Settings, or in
+      the Microsoft Store edition; the same request is made when you use
+      <i>Help &gt; Check for updates…</i> (not in the Microsoft Store edition). The GitHub pages
+      opened with <b>Report a problem</b> open in your browser, and the report is published only if
+      you send it. Your amounts, units, targets and broker files never leave your PC.</li>
   <li><b>Program and data are kept separate.</b> The installed version is in
       <span class="k">%LOCALAPPDATA%\Programs\ImieiETF</span> (or in <i>Program Files</i>
       if you installed it for all users; if you updated it from a previous version, in the folder where

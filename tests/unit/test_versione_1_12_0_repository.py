@@ -1979,10 +1979,16 @@ def test_readme_per_chi_sviluppa_nomina_solo_cio_che_esiste():
 def test_changelog():
     testo = _leggi("CHANGELOG.md")
     versioni = re.findall(r"^## (\d+\.\d+(?:\.\d+)?)", testo, re.MULTILINE)
-    # (la voce 1.13.0, in cima, la controlla test_versione_1_13_0_documenti.py)
-    assert versioni == ["1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.0", "1.7.0",
-                        "1.6.0", "1.5.0", "1.4.0", "1.3.3", "1.3.2", "1.3.1", "1.3.0", "1.2.1",
-                        "1.2", "1.1"]
+    # (le voci dalla 1.13.0 in su le controllano i test delle loro versioni, per esempio
+    # test_versione_1_13_0_documenti.py)
+    assert "1.13.0" in versioni
+    posto = versioni.index("1.13.0")
+    assert versioni[posto:] == ["1.13.0", "1.12.0", "1.11.0", "1.10.0", "1.9.0", "1.8.0",
+                                "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.3", "1.3.2", "1.3.1",
+                                "1.3.0", "1.2.1", "1.2", "1.1"]
+    # sopra la 1.13.0 solo versioni più recenti, dalla più recente
+    sopra = [tuple(int(n) for n in v.split(".")) for v in versioni[:posto]]
+    assert all(v > (1, 13, 0) for v in sopra) and sopra == sorted(sopra, reverse=True), sopra
     novita = " ".join(testo[testo.index("## 1.12.0"):testo.index("## 1.11.0")].split())
     for atteso in (
             # scelta della lingua all'apertura, e la casella in Impostazioni

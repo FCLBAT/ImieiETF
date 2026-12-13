@@ -26,6 +26,7 @@ from datetime import date, datetime
 
 from app.i18n import N_
 from app.models.core import ValutazioneQuote
+from app.utils.xml_sicuro import dichiara_entita, testo_xml
 
 log = logging.getLogger(__name__)
 
@@ -42,8 +43,9 @@ GIORNI_MASSIMI_NAV = 10
 
 def leggi_xml_bce(contenuto: bytes | str) -> dict[date, dict[str, float]]:
     """XML eurofxref (giornaliero o storico) -> {giorno: {valuta: tasso}}."""
-    if isinstance(contenuto, bytes):
-        contenuto = contenuto.decode("utf-8", errors="replace")
+    contenuto = testo_xml(contenuto)
+    if dichiara_entita(contenuto):
+        return {}
     try:
         radice = ET.fromstring(contenuto)
     except ET.ParseError:

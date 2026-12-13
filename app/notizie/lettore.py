@@ -24,6 +24,7 @@ from xml.etree import ElementTree as ET
 
 from app.i18n import N_
 from app.notizie.fonti import FonteNotizie, emittenti_citati
+from app.utils.xml_sicuro import dichiara_entita, testo_xml
 
 #: dimensione massima di un feed accettato (i feed veri pesano 10-600 kB)
 MAX_BYTE = 5 * 1024 * 1024
@@ -282,13 +283,14 @@ def leggi_feed(contenuto: bytes, fonte: FonteNotizie) -> list[Notizia]:
     if not contenuto:
         raise FeedNonValido(N_("risposta vuota"))
     testa = contenuto[:65536].lower()
-    # le dichiarazioni di entita' stanno nel DOCTYPE, in testa al documento
-    if b"<!entity" in testa:
+    # dalla 1.14.0 si cerca in tutto il documento, e il testo lo decodifica Python
+    testo = testo_xml(contenuto)
+    if dichiara_entita(testo):
         raise FeedNonValido(N_("il documento dichiara entità XML: rifiutato per sicurezza"))
     if testa.lstrip().startswith(b"<!doctype html") or b"<html" in testa[:512]:
         raise FeedNonValido(N_("la fonte ha restituito una pagina web invece del feed"))
     try:
-        radice = ET.fromstring(contenuto)
+        radice = ET.fromstring(testo)
     except ET.ParseError as exc:
         raise FeedNonValido(N_("XML non leggibile ({errore})").format(errore=exc)) from exc
     if _locale(radice.tag) not in ("rss", "feed", "rdf"):
